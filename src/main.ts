@@ -18,6 +18,7 @@ import { findTask, nextTask } from './tasks/catalog';
 import { DIFFICULTY_LABEL, taskEnv, type TaskDef } from './tasks/types';
 import { TasksDialog, difficultyDots, starsText } from './ui/tasksDialog';
 import { YachtEditor } from './ui/yachtEditor';
+import { TIPS } from './tasks/tips.generated';
 import { Recorder, Replayer, type Recording } from './sim/recording';
 import { downloadRuns, loadRuns, saveRun } from './solutions/myRuns';
 import { ghostPose, ghostTrack, loadSolution, loadSolutionIndex, solutionGrade, type SolutionIndex } from './solutions/library';
@@ -1060,6 +1061,17 @@ function renderTaskHeader(): void {
   if (t) {
     title.innerHTML = `<span class="diff" title="${DIFFICULTY_LABEL[t.difficulty]}">${difficultyDots(t.difficulty)}</span>${escapeHtml(t.title)}`;
     $('task-brief').textContent = t.briefing;
+    // mehrere erprobte Strategien (vom Autopiloten verglichen)
+    const tips = TIPS[t.id] ?? [];
+    const box = $('task-tips');
+    box.hidden = tips.length < 2;
+    if (tips.length >= 2 && box.dataset.task !== t.id) {
+      box.dataset.task = t.id;
+      box.innerHTML =
+        `<b>Bewährte Wege</b> <span class="muted">(vom Autopiloten erprobt)</span><ul>` +
+        tips.map((x) => `<li><b>${escapeHtml(x.name)}</b> – ${'★'.repeat(x.stars)}${'☆'.repeat(3 - x.stars)}, ${formatTime(x.time)}<br>${escapeHtml(x.how)}</li>`).join('') +
+        `</ul>`;
+    }
   }
   const goal = t?.goal;
   $('task-target').textContent =

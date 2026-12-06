@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "solutions": "vite-node scripts/generate-solutions.ts",
-    "analyze": "vite-node scripts/analyze-run.ts"
+    "analyze": "vite-node scripts/analyze-run.ts",
+    "strategies": "vite-node scripts/strategies.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.0",

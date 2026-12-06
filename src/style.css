@@ -904,3 +904,17 @@ table.bench .src a {
 .sol-state.failed {
   color: #fca5a5;
 }
+.task-tips {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.task-tips ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.task-tips li {
+  margin-bottom: 4px;
+}
+.task-tips .muted {
+  color: var(--muted);
+}

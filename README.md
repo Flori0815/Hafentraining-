@@ -338,6 +338,15 @@ versetzt, Bugstrahlruder. Die Belohnung zählt Sterne, Kontakte und Zeit, bei
 Fehlversuchen den Fortschritt zum Ziel. `docs/training/letztes-training.md`
 zeigt, welche Strategie und Windeinstellungen je Aufgabe gewonnen haben.
 
+**Strategie-Katalog:** `src/autopilot/strategies.ts` sammelt Strategien je
+Situation (Box Bug/Heck voran, längsseits, Ablegen, Fahrwasser) aus Recherche
+und eigenen Fahrten – mit Ablauf, Quelle und, wo umgesetzt, den Parametern des
+Autopiloten. `npm run strategies` trainiert jede passende Strategie je Aufgabe
+getrennt und vergleicht sie (`docs/strategien/ergebnisse.md`, Katalog:
+`docs/strategien/katalog.md`). Lösen mehrere Strategien eine Aufgabe gut (ab
+★★), erscheinen sie in der App als „Bewährte Wege“ in der Einweisung
+(`src/tasks/tips.generated.ts`); bessere Fahrten werden zur Musterlösung.
+
 **Nach einer Änderung an der Physik** schlägt `npm test` fehl
 (`src/solutions/solutions.test.ts` spielt jede Lösung ohne Nachführen ab und
 vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lassen.
