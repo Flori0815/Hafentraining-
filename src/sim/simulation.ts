@@ -24,6 +24,8 @@ import { mooringPlan, pierSide, placeMoored } from './mooring';
 import { ORIENTATION_LABEL } from '../tasks/types';
 import { FenderSet } from '../physics/fenders';
 import { Crew, type CrewMode } from './crew';
+import { perform, type Action } from './actions';
+import type { Recorder, Replayer } from './recording';
 import { fenderQualityFor, neighborFenders, type FenderQuality, type NeighborFender } from '../harbor/neighborFenders';
 
 export const PHYSICS_DT = 1 / 240;
@@ -107,6 +109,12 @@ export class Simulation {
   log: LogEvent[] = [];
   /** Kielwasser-Spur (Heck-Positionen) */
   trail: Vec2[] = [];
+  /** Anzahl ausgeführter Physikschritte seit dem Start (Zeitbasis für Aufzeichnungen) */
+  stepCount = 0;
+  /** läuft eine Aufzeichnung mit, werden Eingaben und Aktionen festgehalten */
+  recorder: Recorder | null = null;
+  /** Wiedergabe einer Aufzeichnung (Musterlösung) */
+  replayer: Replayer | null = null;
   private accumulator = 0;
   private activeContacts = new Set<string>();
   private trailTimer = 0;
@@ -218,6 +226,9 @@ export class Simulation {
     this.fenders = new FenderSet(this.yacht.model);
     this.crew = this.makeCrew();
     this.time = 0;
+    this.stepCount = 0;
+    this.recorder = null;
+    this.replayer = null;
     this.accumulator = 0;
     this.trail = [];
     this.log = [];
@@ -263,8 +274,16 @@ export class Simulation {
     }
   }
 
+  /** Aktion an Deck auslösen (Oberfläche, Autopilot); wird aufgezeichnet. */
+  act(a: Action): string | null {
+    this.recorder?.action(this, a);
+    return perform(this, a);
+  }
+
   stepOnce(): void {
     const dt = PHYSICS_DT;
+    this.replayer?.apply(this);
+    this.recorder?.sample(this);
     this.env.update(dt);
     const y = this.yacht;
     this.crew.update(dt, y.controls);
@@ -279,6 +298,7 @@ export class Simulation {
     this.lines.events = [];
     this.trackContacts();
     this.evaluate(dt);
+    this.stepCount++;
     this.trailTimer += dt;
     if (this.trailTimer > 0.5) {
       this.trailTimer = 0;

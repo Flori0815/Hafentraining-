@@ -1,0 +1,37 @@
+{
+ "physics": "r1-9619ce67",
+ "solutions": {
+  "ablegen-box-flaute": {
+   "time": 130.6999999999633,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-laengsseits-flaute": {
+   "time": 109.62499999998246,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-flaute": {
+   "time": 141.27916666662034,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-flaute": {
+   "time": 107.4208333333178,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  }
+ }
+}

@@ -58,6 +58,14 @@
         </div>
       </div>
 
+      <div id="playback" class="playback" hidden>
+        <div class="pb-row">
+          <b id="pb-label">▶ Musterlösung läuft</b>
+          <button type="button" id="btn-takeover" title="Selbst weiterfahren (Enter oder eine Steuertaste)">Übernehmen ⏎</button>
+          <button type="button" id="btn-pb-stop" title="Musterlösung beenden und neu starten">✕</button>
+        </div>
+        <p id="pb-note" class="pb-note"></p>
+      </div>
       <div id="banner" class="banner" hidden></div>
     </main>
 
@@ -75,6 +83,8 @@
         <div class="task-btns">
           <button type="button" id="btn-tasks-panel">📋 Aufgaben</button>
           <button type="button" id="btn-next-task" hidden>Nächste Aufgabe →</button>
+          <button type="button" id="btn-solution" hidden>▶ Musterlösung</button>
+          <button type="button" id="btn-ghost" hidden>👻 Nachfahren</button>
         </div>
         <p id="best" class="best"></p>
         <div class="kv small">

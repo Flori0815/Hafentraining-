@@ -66,6 +66,8 @@ export class Renderer {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   camera: Camera = { x: 0, y: -25, scale: 14, follow: true };
+  /** Musterlösung: Lage des Geisterboots und seine Bahn (null = aus) */
+  ghost: { pose: { x: number; y: number; psi: number }; outline: Vec2[]; track: Vec2[]; own: boolean } | null = null;
   private particles: Particle[] = [];
   private windParticles: (Particle & { life: number })[] = [];
   private washParticles: Particle[] = [];
@@ -149,6 +151,7 @@ export class Renderer {
     this.drawHarbor(sim.harbor, sim.goalZone ? null : sim.targetBerthId);
     if (sim.goalZone) this.drawGoalZone(sim.goalZone);
     this.drawTrail(sim.trail);
+    if (this.ghost) this.drawGhost(this.ghost);
     this.drawWash(sim, realDt);
     this.drawYacht(sim, ia);
     this.drawFenders(sim, ia);
@@ -385,6 +388,38 @@ export class Renderer {
       ctx.arc(s.x - r * 0.2, s.y - r * 0.2, r * 0.55, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  /** Bahn der Musterlösung und – beim Nachfahren – das Geisterboot. */
+  private drawGhost(g: NonNullable<Renderer['ghost']>): void {
+    const ctx = this.ctx;
+    if (g.track.length > 1) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      g.track.forEach((p, i) => {
+        const s = this.toScreen(p);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Bei der Vorführung ist die eigene Yacht die Lösung – kein zweites Boot zeichnen
+    if (g.own) return;
+    const hull = g.outline.map((p) => {
+      const w = bodyToWorld(p, g.pose.psi);
+      return { x: g.pose.x + w.x, y: g.pose.y + w.y };
+    });
+    this.path(hull);
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   private drawTrail(trail: Vec2[]): void {

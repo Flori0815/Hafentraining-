@@ -1,0 +1,101 @@
+/**
+ * Musterlösungen erzeugen und prüfen.
+ *
+ * `solveTask` lässt den Autopiloten eine Aufgabe mit mehreren
+ * Parametervarianten fahren und behält die beste erfolgreiche Fahrt
+ * (wenigste harte Kontakte, wenigste Kontakte, schnellste Zeit) als
+ * Aufzeichnung. `verifySolution` spielt eine Aufzeichnung ohne Nachführen
+ * der Lage ab und prüft, dass die Aufgabe damit gelöst wird – so fällt
+ * nach einer Physikänderung sofort auf, welche Lösung neu erzeugt werden muss.
+ */
+import { buildScenario } from '../harbor/harbor';
+import { PRESETS, SAILING_YACHT_36, cloneConfig, type YachtConfig } from '../physics/yachtConfig';
+import { Recorder, Replayer, physicsId, type Recording } from '../sim/recording';
+import { Simulation } from '../sim/simulation';
+import { taskEnv, type TaskDef } from '../tasks/types';
+import { DEFAULT_PARAMS, departPlan, moorPlan, type PlanParams } from './plans';
+import { runPhases } from './pilot';
+
+/** Yacht, mit der eine Musterlösung gefahren wird: Vorlage der Aufgabe, sonst die 36-Fuß-Referenz. */
+export function solutionYacht(t: TaskDef): YachtConfig {
+  return cloneConfig(PRESETS.find((p) => p.id === t.yacht) ?? SAILING_YACHT_36);
+}
+
+/** Simulation wie in der App für eine Aufgabe aufsetzen. */
+export function simForTask(t: TaskDef, yacht = solutionYacht(t)): Simulation {
+  const h = buildScenario(t.harbor);
+  const sim = new Simulation(h, yacht, taskEnv(t));
+  sim.setTask(t, h, yacht, taskEnv(t));
+  return sim;
+}
+
+/** Varianten, die der Generator der Reihe nach probiert. */
+export const VARIANTS: PlanParams[] = [
+  DEFAULT_PARAMS,
+  { ...DEFAULT_PARAMS, approach: 0.45 },
+  { ...DEFAULT_PARAMS, cruise: 0.9, approach: 0.4, stage: 0.6 },
+  { ...DEFAULT_PARAMS, approach: 0.7, stage: 0.4 },
+  { ...DEFAULT_PARAMS, offset: 0.6 },
+  { ...DEFAULT_PARAMS, offset: -0.6 },
+  { ...DEFAULT_PARAMS, cruise: 1.5, approach: 0.6, stage: 0.45 },
+];
+
+export interface Attempt {
+  params: PlanParams;
+  ok: boolean;
+  reason: string;
+  time: number;
+  contacts: number;
+  hardContacts: number;
+  recording?: Recording;
+}
+
+/** Eine Fahrt mit festen Parametern. */
+export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void): Attempt {
+  const sim = simForTask(t);
+  const rec = new Recorder(sim);
+  sim.recorder = rec;
+  const phases = t.goal.kind === 'depart' ? departPlan(sim, params) : moorPlan(sim, params);
+  const r = runPhases(sim, phases, 400, trace);
+  const res = sim.status.result;
+  return {
+    params,
+    ok: r.ok,
+    reason: r.reason,
+    time: r.time,
+    contacts: sim.status.contacts,
+    hardContacts: sim.status.hardContacts,
+    recording: r.ok ? rec.finish(sim) : undefined,
+    ...(res ? { contacts: res.contacts, hardContacts: res.hardContacts } : {}),
+  };
+}
+
+const better = (a: Attempt, b: Attempt) =>
+  a.hardContacts - b.hardContacts || a.contacts - b.contacts || a.time - b.time;
+
+/** Beste erfolgreiche Fahrt über alle Varianten (oder null). */
+export function solveTask(t: TaskDef, variants = VARIANTS, stopEarly = true): { best: Attempt | null; attempts: Attempt[] } {
+  const attempts: Attempt[] = [];
+  let best: Attempt | null = null;
+  for (const v of variants) {
+    const a = attempt(t, v);
+    attempts.push(a);
+    if (a.ok && (!best || better(a, best) < 0)) best = a;
+    // drei Sterne gefunden: gut genug
+    if (stopEarly && best && best.contacts === 0) break;
+  }
+  return { best, attempts };
+}
+
+/** Aufzeichnung ohne Nachführen abspielen; true, wenn die Aufgabe damit gelöst wird. */
+export function verifySolution(t: TaskDef, rec: Recording): { ok: boolean; reason: string; time: number } {
+  const sim = simForTask(t, rec.yacht);
+  sim.crewMode = rec.crew;
+  sim.replayer = new Replayer(rec, false);
+  const max = rec.steps + 240 * 5;
+  while (sim.stepCount < max && !sim.status.completed) sim.stepOnce();
+  if (sim.status.completed) return { ok: true, reason: 'erfüllt', time: sim.time };
+  return { ok: false, reason: sim.status.message || 'nicht erfüllt', time: sim.time };
+}
+
+export { physicsId };
