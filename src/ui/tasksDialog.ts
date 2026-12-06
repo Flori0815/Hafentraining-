@@ -15,6 +15,13 @@ export function difficultyDots(d: Difficulty): string {
   return '●'.repeat(d) + '○'.repeat(5 - d);
 }
 
+const SOLUTION_TAG: Record<'good' | 'weak' | 'failed' | 'none', string> = {
+  good: '<span class="tag tag-solution" title="Musterlösung ohne Kontakt – ansehen und nachfahren">▶ Musterlösung</span>',
+  weak: '<span class="tag tag-sol-weak" title="Musterlösung mit Kontakt – noch nicht vorbildlich">⚠ Musterlösung mit Kontakt</span>',
+  failed: '<span class="tag tag-sol-failed" title="Der Autopilot löst die Aufgabe noch nicht – sein bester Versuch ist ansehbar">✘ Autopilot ungelöst</span>',
+  none: '',
+};
+
 export const starsText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /** Kurzbeschreibung von Ziel und Bedingungen einer Aufgabe. */
@@ -48,7 +55,9 @@ export class TasksDialog {
   private onStart: (t: TaskDef) => void;
   private activeId: () => string | null;
   /** Aufgaben mit Musterlösung (für die Kennzeichnung in der Liste) */
-  hasSolution: (id: string) => boolean = () => false;
+  solutionGrade: (id: string) => 'good' | 'weak' | 'failed' | null = () => null;
+  /** nur Aufgaben, deren Musterlösung noch nicht gut ist (zum gezielten Ansehen) */
+  private weakOnly = false;
 
   constructor(onStart: (t: TaskDef) => void, onFreePlay: () => void, activeId: () => string | null) {
     this.dialog = document.getElementById('dlg-tasks') as HTMLDialogElement;
@@ -58,6 +67,11 @@ export class TasksDialog {
     this.onStart = onStart;
     this.activeId = activeId;
     this.filterEl.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button[data-weak]')) {
+        this.weakOnly = !this.weakOnly;
+        this.render();
+        return;
+      }
       if ((e.target as HTMLElement).closest('button[data-solo]')) {
         this.soloOnly = !this.soloOnly;
         this.render();
@@ -102,7 +116,8 @@ export class TasksDialog {
     const stars = all.reduce((s, t) => s + (best.get(t.id)?.stars ?? 0), 0);
     this.progressEl.textContent = `${solved}/${all.length} gelöst · ${stars}/${all.length * 3} ★`;
 
-    const pool = this.soloOnly ? all.filter((t) => t.crew === 'solo') : all;
+    const notGood = (t: TaskDef) => this.solutionGrade(t.id) !== 'good';
+    const pool = (this.soloOnly ? all.filter((t) => t.crew === 'solo') : all).filter((t) => !this.weakOnly || notGood(t));
     const ofKind = this.kind === 'all' ? pool : pool.filter((t) => t.goal.kind === this.kind);
     const counts = (d: Difficulty) => ofKind.filter((t) => t.difficulty === d).length;
     const chip = (d: Difficulty | 0, label: string) =>
@@ -112,7 +127,7 @@ export class TasksDialog {
     const nKind = (k: 'moor' | 'depart') => pool.filter((t) => t.goal.kind === k).length;
     const nSolo = all.filter((t) => t.crew === 'solo').length;
     this.filterEl.innerHTML =
-      `<div class="filter-row">${kindChip('all', 'Alle Arten', pool.length)}${kindChip('moor', '⚓ Anlegen', nKind('moor'))}${kindChip('depart', '⛵ Ablegen', nKind('depart'))}<button type="button" data-solo="1" class="${this.soloOnly ? 'on' : ''}" title="Nur Aufgaben für Einhandsegler">👤 Einhand (${nSolo})</button></div>` +
+      `<div class="filter-row">${kindChip('all', 'Alle Arten', pool.length)}${kindChip('moor', '⚓ Anlegen', nKind('moor'))}${kindChip('depart', '⛵ Ablegen', nKind('depart'))}<button type="button" data-solo="1" class="${this.soloOnly ? 'on' : ''}" title="Nur Aufgaben für Einhandsegler">👤 Einhand (${nSolo})</button><button type="button" data-weak="1" class="${this.weakOnly ? 'on' : ''}" title="Aufgaben, deren Musterlösung noch Kontakte hat oder die der Autopilot noch nicht löst">⚠ Musterlösung offen (${all.filter(notGood).length})</button></div>` +
       `<div class="filter-row">${chip(0, `Alle Stufen (${ofKind.length})`)}${([1, 2, 3, 4, 5] as Difficulty[])
         .map((d) => chip(d, `${difficultyDots(d)} ${DIFFICULTY_LABEL[d]} (${counts(d)})`))
         .join('')}</div>`;
@@ -127,7 +142,7 @@ export class TasksDialog {
           : '<span class="task-open">offen</span>';
         const tags =
           (t.tags ?? []).map((x) => `<span class="tag">${esc(x)}</span>`).join('') +
-          (this.hasSolution(t.id) ? '<span class="tag tag-solution" title="Mit Musterlösung zum Ansehen und Nachfahren">▶ Musterlösung</span>' : '');
+          SOLUTION_TAG[this.solutionGrade(t.id) ?? 'none'];
         return `<div class="task-card d${t.difficulty} ${t.id === active ? 'active' : ''}">
           <div class="task-head">
             <span class="diff" title="${DIFFICULTY_LABEL[t.difficulty]}">${difficultyDots(t.difficulty)}</span>

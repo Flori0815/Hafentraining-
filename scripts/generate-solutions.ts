@@ -13,18 +13,30 @@ import { SOLUTIONS_DIR_NAME, type SolutionIndex } from '../src/solutions/library
 import type { Recording } from '../src/sim/recording';
 
 const dir = join(process.cwd(), 'public', SOLUTIONS_DIR_NAME);
-/** Eine Musterlösung soll vorbildlich sein: höchstens leichte Berührungen */
-const MIN_STARS = 2;
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const ids = args.filter((a) => !a.startsWith('--'));
-const list = ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
+const list = args.includes('--reindex') ? [] : ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
 
 mkdirSync(dir, { recursive: true });
 const indexFile = join(dir, 'index.json');
 const physics = physicsId();
 const old: SolutionIndex = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : { physics, solutions: {} };
 const index: SolutionIndex = { physics, solutions: { ...old.solutions } };
+
+/** Übersicht aus einer gespeicherten Aufzeichnung */
+function infoOf(rec: Recording): SolutionIndex['solutions'][string] {
+  if (rec.result && !rec.failure) return { solved: true, ...rec.result, crew: rec.crew, yacht: rec.yacht.name };
+  return { solved: false, failure: rec.failure, time: rec.steps / 240, stars: 0, contacts: 0, hardContacts: 0, crew: rec.crew, yacht: rec.yacht.name };
+}
+// --reindex: Übersicht nur aus den vorhandenen Dateien neu aufbauen (ohne zu fahren)
+if (args.includes('--reindex')) {
+  index.solutions = {};
+  for (const t of TASKS) {
+    const f = join(dir, `${t.id}.json`);
+    if (existsSync(f)) index.solutions[t.id] = infoOf(JSON.parse(readFileSync(f, 'utf8')) as Recording);
+  }
+}
 
 const rows: string[] = [];
 let solved = 0;
@@ -33,30 +45,33 @@ for (const t of list) {
   const file = join(dir, `${t.id}.json`);
   let status = '';
   let rec: Recording | null = null;
+  // gespeicherte Lösung (nicht Fehlversuch), die mit der aktuellen Physik noch aufgeht, behalten
   if (!force && existsSync(file)) {
     const prev = JSON.parse(readFileSync(file, 'utf8')) as Recording;
-    if (verifySolution(t, prev).ok) {
+    if (!prev.failure && verifySolution(t, prev).ok) {
       rec = { ...prev, physics };
       status = 'geprüft';
     }
   }
   if (!rec) {
-    const { best } = solveTask(t);
-    if (best?.recording?.result && best.recording.result.stars >= MIN_STARS) {
-      rec = best.recording;
-      status = 'neu';
-    } else if (best?.recording?.result) status = `nur ${best.recording.result.stars}★ (k${best.contacts}/${best.hardContacts}) – verworfen`;
+    const { best, bestFailure } = solveTask(t);
+    rec = best?.recording ?? bestFailure?.recording ?? null;
+    status = best ? 'neu' : 'Fehlversuch';
   }
-  if (rec?.result) {
-    writeFileSync(file, JSON.stringify(rec));
-    index.solutions[t.id] = { ...rec.result, crew: rec.crew, yacht: rec.yacht.name };
-    solved++;
+  if (rec?.result && !rec.failure) {
     const r = rec.result;
-    rows.push(`✔ ${t.id.padEnd(32)} ${'★'.repeat(r.stars).padEnd(3, '☆')} ${r.time.toFixed(0).padStart(4)} s  k${r.contacts}/${r.hardContacts}  ${status} (${Date.now() - t0} ms)`);
-  } else {
+    index.solutions[t.id] = infoOf(rec);
+    solved++;
+    rows.push(`${r.stars === 3 ? '✔' : '~'} ${t.id.padEnd(32)} ${'★'.repeat(r.stars).padEnd(3, '☆')} ${r.time.toFixed(0).padStart(4)} s  k${r.contacts}/${r.hardContacts}  ${status} (${Date.now() - t0} ms)`);
+  } else if (rec) {
+    index.solutions[t.id] = infoOf(rec);
+    rows.push(`✘ ${t.id.padEnd(32)} ungelöst – Fehlversuch gespeichert: ${rec.failure} (${Date.now() - t0} ms)`);
+  }
+  if (rec) writeFileSync(file, JSON.stringify(rec));
+  else {
     if (existsSync(file)) rmSync(file);
     delete index.solutions[t.id];
-    rows.push(`✘ ${t.id.padEnd(32)} ${status || 'keine Lösung gefunden'} (${Date.now() - t0} ms)`);
+    rows.push(`✘ ${t.id.padEnd(32)} nichts aufgezeichnet (${Date.now() - t0} ms)`);
   }
   console.log(rows[rows.length - 1]);
 }
@@ -71,5 +86,7 @@ for (const id of Object.keys(index.solutions)) {
 // stabile Reihenfolge (kleine Diffs)
 index.solutions = Object.fromEntries(Object.entries(index.solutions).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(indexFile, JSON.stringify(index, null, 1) + '\n');
-const total = Object.keys(index.solutions).length;
-console.log(`\nPhysik ${physics}: ${solved}/${list.length} Aufgaben dieses Laufs gelöst, ${total}/${TASKS.length} Musterlösungen insgesamt.`);
+const all = Object.values(index.solutions);
+const good = all.filter((i) => i.solved && i.stars === 3).length;
+const weak = all.filter((i) => i.solved && i.stars < 3).length;
+console.log(`\nPhysik ${physics}: ${solved}/${list.length} Aufgaben dieses Laufs gelöst. Insgesamt ${good} ★★★, ${weak} mit Kontakt, ${TASKS.length - good - weak} ungelöst (von ${TASKS.length}).`);

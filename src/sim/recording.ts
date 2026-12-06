@@ -37,6 +37,8 @@ export interface Recording {
   notes: [number, string][];
   checkpoints: Checkpoint[];
   result?: { time: number; stars: number; contacts: number; hardContacts: number };
+  /** Aufgabe nicht gelöst: woran der Autopilot gescheitert ist (Fehlversuch zum Ansehen) */
+  failure?: string;
 }
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;

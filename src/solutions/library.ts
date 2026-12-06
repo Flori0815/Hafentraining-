@@ -8,6 +8,10 @@ import type { Recording } from '../sim/recording';
 export const SOLUTIONS_DIR_NAME = 'solutions';
 
 export interface SolutionInfo {
+  /** false: nur ein Fehlversuch des Autopiloten (zum Ansehen, wo es hakt) */
+  solved: boolean;
+  /** woran der Fehlversuch gescheitert ist */
+  failure?: string;
   time: number;
   stars: number;
   contacts: number;
@@ -71,4 +75,10 @@ export function ghostPose(rec: Recording, step: number): GhostPose | null {
 /** Kurs der Musterlösung als Linienzug (für die Anzeige der Bahn). */
 export function ghostTrack(rec: Recording): { x: number; y: number }[] {
   return rec.checkpoints.map((c) => ({ x: c[1], y: c[2] }));
+}
+
+/** Bewertung einer Lösung für die Anzeige: gut (★★★), mäßig (★/★★), ungelöst. */
+export function solutionGrade(i: SolutionInfo): 'good' | 'weak' | 'failed' {
+  if (!i.solved) return 'failed';
+  return i.stars >= 3 ? 'good' : 'weak';
 }

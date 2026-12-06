@@ -23,9 +23,12 @@ describe('Musterlösungen', () => {
     expect(index, HINT).not.toBeNull();
     expect(index!.physics, HINT).toBe(physicsId());
     expect(Object.keys(index!.solutions).sort()).toEqual(recordings.map(([id]) => id).sort());
+    for (const [id, rec] of recordings) expect(index!.solutions[id].solved, id).toBe(!rec.failure);
   });
 
   for (const [id, rec] of recordings) {
+    // Fehlversuche des Autopiloten werden nur angezeigt, nicht geprüft
+    if (rec.failure) continue;
     it(`${id} löst die Aufgabe beim Abspielen`, () => {
       const t = TASKS.find((x) => x.id === id);
       expect(t, `Aufgabe ${id} gibt es nicht mehr – ${HINT}`).toBeDefined();

@@ -5,7 +5,7 @@
  * Festpunkte), nicht aus einem bestimmten Hafen.
  */
 import type { Berth, Harbor } from '../harbor/harbor';
-import { bodyToWorld, clamp, dot, wrapAngle, type Vec2 } from '../physics/vec';
+import { bodyToWorld, clamp, dot, worldToBody, wrapAngle, type Vec2 } from '../physics/vec';
 import { STD_FENDER, type FenderSide } from '../physics/fenders';
 import { classifyLine, isTaut } from '../sim/evaluation';
 import { mooredPose, mooringPlan, pierSide } from '../sim/mooring';
@@ -31,6 +31,8 @@ export interface PlanParams {
   look: number;
   /** gerades Stück zwischen Bogen und Dalben [m] */
   straight: number;
+  /** Mit Leinen arbeiten (Manöverleinen über die Dalben, Luvleine …) statt nur mit Ruder und Gas */
+  lines?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -425,6 +427,7 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
     };
     return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
   }
+  if (prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, lateFenders);
   return [
     travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
     stopPhase('Vor der Box aufstoppen'),
@@ -629,6 +632,174 @@ function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox:
   ];
 }
 
+/** Die beiden Dalben der Box, nach der aktuellen Lage der Yacht: Bb- und Stb-Seite. */
+function pilesOf(sim: Simulation, berth: Berth): Record<'p' | 's', string> {
+  const ids = new Set(berth.requirements.flatMap((r) => r.anchors));
+  const st = sim.yacht.state;
+  const piles = sim.harbor.anchors
+    .filter((a) => a.kind === 'pile' && ids.has(a.id))
+    .map((a) => ({ id: a.id, y: worldToBody({ x: a.pos.x - st.pos.x, y: a.pos.y - st.pos.y }, st.psi).y }))
+    .sort((a, b) => a.y - b.y);
+  return { p: piles[0].id, s: piles[piles.length - 1].id };
+}
+
+/**
+ * Rückwärts in die Box mit Manöverleinen: Sobald die Dalben in Wurfweite
+ * sind, je eine Manöverleine doppelt über die Achterklampe um die Dalbe und
+ * ins Cockpit. Dann rückwärts hinein, die Leinen über die Winschen dosiert
+ * fieren: beide bremsen und ziehen das Heck zur Mitte; welche Seite mehr
+ * hält, lenkt. Wind und Radeffekt verlieren so ihren Schrecken.
+ */
+function sternInWithLines(
+  sim: Simulation,
+  berth: Berth,
+  o: Orientation,
+  prm: PlanParams,
+  geo: () => BoxGeo,
+  intoBox: (g: BoxGeo) => number,
+  lateFenders: Phase[],
+): Phase[] {
+  const piles = () => pilesOf(sim, berth);
+  const anchor = (id: string) => sim.harbor.anchors.find((a) => a.id === id)!;
+  const axisState = (p: Pilot) => {
+    const g = geo();
+    const lat = { x: g.d.y, y: -g.d.x };
+    const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+    return {
+      g,
+      xte: dot(rel, lat),
+      herr: wrapAngle(intoBox(g) - p.psi),
+      rest: dot({ x: g.final.pos.x - p.pos.x, y: g.final.pos.y - p.pos.y }, g.d),
+    };
+  };
+  const slips = () => sim.lines.lines.filter((l) => l.slip);
+  const lean: Phase[] = solo(sim)
+    ? [
+        {
+          note: 'Manöverleinen vorbereiten: doppelt über die Achterklampen, Holepart auf die Winschen',
+          timeout: 120,
+          tick: (p) => {
+            p.set(0, 0);
+            if (!p.mem.sent) {
+              p.mem.sent = 1;
+              for (const side of ['p', 's']) p.act({ k: 'prepSlip', fixed: `stern-${side}`, work: `stern-${side}` });
+            }
+            return !p.sim.crew.busy && p.sim.crew.atHelm;
+          },
+        },
+      ]
+    : [];
+  return [
+    ...lean,
+    travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
+    stopPhase('Vor der Box aufstoppen'),
+    turnPhase(() => intoBox(geo()), 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus', true),
+    {
+      note: 'Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest',
+      timeout: 90,
+      tick: (p) => {
+        const { g, herr, xte } = axisState(p);
+        // Heck an der Dalbenreihe, grob mittig und beide Dalben in Wurfweite: Manöverleinen rüber
+        const gap = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+        const reach = (['p', 's'] as const).every((side) => sim.lines.canReach(p.y, `stern-${side}`, anchor(piles()[side])).ok);
+        if (reach && gap < 5 && Math.abs(xte) < 2.5 && Math.abs(herr) < 0.35) {
+          p.set(0, 0);
+          return true;
+        }
+        p.followLine(add(g.final.pos, g.d, -30), g.final.pos, -0.3, 0.3);
+        // Kurs mit kurzem Gasstoß voraus und Hartruder halten
+        if (Math.abs(herr) > 0.15) p.set(0.5, Math.sign(herr));
+        return false;
+      },
+    },
+    {
+      note: 'Manöverleinen doppelt über die Achterklampen um die Dalben – Holepart ins Cockpit auf die Winschen',
+      timeout: 40,
+      tick: (p) => {
+        p.set(p.speedLever(0), 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          const pl = piles();
+          for (const side of ['p', 's'] as const) p.act({ k: 'slip', fixed: `stern-${side}`, anchor: pl[side], work: `stern-${side}` });
+        }
+        return slips().length >= 2 && !p.sim.crew.busy && p.sim.crew.atHelm;
+      },
+    },
+    {
+      note: 'An den Leinen rückwärts hinein: dosiert fieren, die Seite, zu der das Heck soll, mehr halten',
+      timeout: 240,
+      tick: (p) => {
+        const { xte, herr, rest } = axisState(p);
+        const L = sim.lines;
+        // vor dem Steg: beide Leinen dicht halten – sie stoppen das Boot
+        if (rest < 0.6 + (p.u * p.u) / 0.3) {
+          L.ease = 0;
+          L.steer = 0;
+          p.set(0, 0);
+          return Math.abs(p.u) < 0.08;
+        }
+        const pair = L.cockpitPair(p.y);
+        if (!pair) return false;
+        const g = geo();
+        const gap = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+        // Dalbe auf der Seite, zu der das Heck muss (die weiter entfernte)
+        const side = (l: (typeof pair)[number]) => Math.abs(dot({ x: l.anchor.pos.x - p.pos.x, y: l.anchor.pos.y - p.pos.y }, { x: g.d.y, y: -g.d.x }));
+        const farIdx = side(pair[0]) > side(pair[1]) ? 0 : 1;
+        if (gap > -0.5 && Math.abs(xte) > 0.25) {
+          // Heck noch vor den Dalben: die Leine zur fernen Dalbe auf der Winsch dichtholen –
+          // sie zieht das Heck zur Mitte –, die andere fieren
+          const far = pair[farIdx];
+          if (far.mode !== 'heave' && !p.mem.heaving) {
+            p.mem.heaving = 1;
+            p.act({ k: 'line', id: far.id, act: 'heave' });
+          }
+          L.ease = 0.5;
+          L.steer = farIdx === 0 ? 0.5 : -0.5;
+          // ganz langsam, damit die Leine Zeit hat, das Heck herüberzuziehen; dicht vor den Dalben warten
+          const vmax = gap > 1.5 ? 0.2 : Math.abs(xte) > 0.6 ? 0 : 0.12;
+          p.set(p.u < -vmax - 0.05 ? 0.3 : p.u < -vmax ? 0 : -0.3, 0);
+          return false;
+        }
+        if (p.mem.heaving) {
+          p.mem.heaving = 0;
+          for (const l of pair) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+        }
+        // zwischen den Dalben: dosiert fieren, die Seite, zu der das Heck soll, mehr halten
+        const s = clamp(LINE_STEER.kx * xte + LINE_STEER.kh * herr, -0.5, 0.5);
+        L.ease = LINE_STEER.ease;
+        L.steer = Math.round(s * 100) / 100;
+        p.set(p.u < -0.3 ? 0 : -LINE_STEER.thrust, 0);
+        // der Bug schwenkt aus: kurzer Gasstoß voraus mit Hartruder (Schraubenstrahl aufs Ruder)
+        const m = p.mem;
+        if (m.kickT === undefined && Math.abs(herr) > LINE_STEER.kick) m.kickT = p.phaseTime;
+        if (m.kickT !== undefined) {
+          if (Math.abs(herr) < LINE_STEER.kick * 0.4 || p.phaseTime - m.kickT > 1.0) m.kickT = undefined as unknown as number;
+          else p.set(0.5, Math.sign(herr));
+        }
+        return false;
+      },
+    },
+    ...lateFenders,
+    ...linesPhases(berth, o).slice(0, 2),
+    {
+      note: 'Festmacher sind dicht – Manöverleinen über Slip einholen',
+      timeout: 60,
+      tick: (p) => {
+        p.set(0, 0);
+        if (p.sim.crew.busy) return false;
+        const sl = slips();
+        if (!sl.length) return p.sim.crew.atHelm || (p.act({ k: 'helm' }), false);
+        for (const l of solo(sim) ? sl.slice(0, 1) : sl) p.act({ k: 'line', id: l.id, act: 'release' });
+        return false;
+      },
+    },
+    linesPhases(berth, o)[2],
+  ];
+}
+
+/** Abstimmung der Leinensteuerung (Rückwärts mit Manöverleinen) */
+export const LINE_STEER = { kx: -0.4, kh: 0.8, ease: 1, thrust: 0.45, kick: 0.12 };
+
 function moorAlongside(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams): Phase[] {
   const fin = () => mooredPose(sim.yacht, berth, o);
   const d = berth.pierDir;
@@ -799,5 +970,7 @@ export function boxEntryPhases(sim: Simulation, prm: PlanParams, underway: boole
   const o: Orientation = (task?.goal.kind === 'moor' && task.goal.orientation) || 'bowToPier';
   const sternIn = o === 'sternToPier';
   const intoBox = (g: BoxGeo) => (sternIn ? hdg(g.d) + Math.PI : hdg(g.d));
-  return enterBox(() => boxGeo(sim, berth, o, prm), prm, sternIn, intoBox, underway);
+  const geo = () => boxGeo(sim, berth, o, prm);
+  if (sternIn && prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, []).slice(solo(sim) ? 4 : 3, solo(sim) ? 8 : 7);
+  return enterBox(geo, prm, sternIn, intoBox, underway);
 }

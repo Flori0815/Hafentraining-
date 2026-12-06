@@ -30,7 +30,7 @@ import { DIFFICULTY_LABEL, taskEnv, type TaskDef } from './tasks/types';
 import { TasksDialog, difficultyDots, starsText } from './ui/tasksDialog';
 import { YachtEditor } from './ui/yachtEditor';
 import { Replayer, type Recording } from './sim/recording';
-import { ghostPose, ghostTrack, loadSolution, loadSolutionIndex, type SolutionIndex } from './solutions/library';
+import { ghostPose, ghostTrack, loadSolution, loadSolutionIndex, solutionGrade, type SolutionIndex } from './solutions/library';
 
 // ---------------------------------------------------------------------------
 // Zustand laden
@@ -763,6 +763,7 @@ let assist: Assist | null = null;
 /** Der laufende Versuch hatte Hilfe (Musterlösung/Geisterboot) – zählt nicht als Bestleistung */
 let assisted = false;
 let solutionIndex: SolutionIndex | null = null;
+let failNoteShown = false;
 loadSolutionIndex().then((ix) => {
   solutionIndex = ix;
   renderAssist();
@@ -801,6 +802,7 @@ function armAssist(): void {
     const r = new Replayer(assist.rec, true);
     r.onNote = (text) => ($('pb-note').textContent = text);
     sim.replayer = r;
+    failNoteShown = false;
   }
   renderAssist();
 }
@@ -824,21 +826,39 @@ function endAssist(): void {
 }
 
 function renderAssist(): void {
-  const has = !!(activeTask && solutionIndex?.solutions[activeTask.id]);
-  const info = has ? solutionIndex!.solutions[activeTask!.id] : null;
+  const info = activeTask ? (solutionIndex?.solutions[activeTask.id] ?? null) : null;
+  const grade = info ? solutionGrade(info) : null;
   const sb = $<HTMLButtonElement>('btn-solution');
   const gb = $<HTMLButtonElement>('btn-ghost');
-  sb.hidden = !has;
-  gb.hidden = !has;
+  const st = $('solution-state');
+  sb.hidden = !info;
+  gb.hidden = !info || grade === 'failed';
+  st.hidden = !info || grade === 'good';
+  st.className = `sol-state ${grade ?? ''}`;
   if (info) {
-    const detail = `${formatTime(info.time)} · ${'★'.repeat(info.stars)}${'☆'.repeat(3 - info.stars)} · ${info.yacht}`;
-    sb.title = `Musterlösung vorführen (${detail}) – jederzeit mit Enter oder einer Steuertaste selbst übernehmen`;
+    const stars = `${'★'.repeat(info.stars)}${'☆'.repeat(3 - info.stars)}`;
+    const detail = `${formatTime(info.time)} · ${stars} · ${info.yacht}`;
+    sb.textContent = grade === 'failed' ? '▶ Autopilot-Versuch' : '▶ Musterlösung';
+    sb.title =
+      grade === 'failed'
+        ? `Der Autopilot löst die Aufgabe noch nicht – sein bester Versuch (${info.failure ?? ''})`
+        : `Musterlösung vorführen (${detail}) – jederzeit mit Enter oder einer Steuertaste selbst übernehmen`;
     gb.title = `Selbst fahren, ein Geisterboot zeigt die Musterlösung (${detail})`;
+    st.textContent =
+      grade === 'failed'
+        ? `✘ Noch keine Musterlösung – der Autopilot scheitert: ${info.failure ?? '–'}`
+        : `⚠ Musterlösung noch nicht vorbildlich: ${stars}, ${info.contacts} Kontakt${info.contacts === 1 ? '' : 'e'} (${info.hardContacts} hart)`;
   }
   const bar = $('playback');
   bar.hidden = !assist;
   if (assist) {
-    $('pb-label').textContent = assist.mode === 'play' ? '▶ Musterlösung läuft' : '👻 Geisterboot: Musterlösung nachfahren';
+    const failed = !!assist.rec.failure;
+    $('pb-label').textContent =
+      assist.mode === 'ghost'
+        ? '👻 Geisterboot: Musterlösung nachfahren'
+        : failed
+          ? '⚠ Autopilot-Versuch (ungelöst)'
+          : '▶ Musterlösung läuft';
     $('btn-takeover').hidden = assist.mode !== 'play';
   }
 }
@@ -861,7 +881,7 @@ document.querySelector('.panel')?.addEventListener('click', (e) => {
 }, { capture: true });
 
 const tasksDialog = new TasksDialog(startTask, startFreePlay, () => activeTask?.id ?? null);
-tasksDialog.hasSolution = (id) => !!solutionIndex?.solutions[id];
+tasksDialog.solutionGrade = (id) => (solutionIndex?.solutions[id] ? solutionGrade(solutionIndex.solutions[id]) : null);
 $('btn-tasks').addEventListener('click', () => tasksDialog.open());
 $('btn-tasks-panel').addEventListener('click', () => tasksDialog.open());
 $('btn-next-task').addEventListener('click', () => {
@@ -1238,6 +1258,11 @@ function frame(now: number): void {
   }
   checkBounds();
   if (assist) {
+    if (assist.rec.failure && !failNoteShown && sim.replayer && sim.stepCount >= assist.rec.steps) {
+      failNoteShown = true;
+      $('pb-note').textContent = `Hier gibt der Autopilot auf: ${assist.rec.failure}. Ideen für eine bessere Strategie?`;
+      sim.addLog(`Autopilot-Versuch endet: ${assist.rec.failure}`, 'warn');
+    }
     const g = ghostPose(assist.rec, sim.stepCount);
     renderer.ghost = g && { pose: g, outline: sim.yacht.model.outline, track: assist.track, own: assist.mode === 'play' };
   }

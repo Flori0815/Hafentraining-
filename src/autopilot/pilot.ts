@@ -262,6 +262,8 @@ export interface Phase {
   timeout: number;
   start?: (p: Pilot) => void;
   /** true = Phase fertig, 'fail' = Abbruch */
+  /** genauere Beschreibung, woran die Phase gescheitert ist */
+  failReason?: () => string;
   /** true = fertig, 'fail' = Abbruch, 'retry' = neu anlaufen (nur innerhalb von `retryLoop`) */
   tick: (p: Pilot) => boolean | 'fail' | 'retry';
 }
@@ -294,7 +296,7 @@ export function runPhases(sim: Simulation, phases: Phase[], maxTime = 400, trace
       }
       const r = ph.tick(p);
       p.phaseTime += 1 / PILOT_HZ;
-      if (r === 'fail' || r === 'retry') return { ok: false, reason: `Phase ${i + 1} abgebrochen`, time: sim.time };
+      if (r === 'fail' || r === 'retry') return { ok: false, reason: `Phase ${i + 1} abgebrochen${ph.failReason ? ` (${ph.failReason()})` : ''}`, time: sim.time };
       if (trace && Math.round(sim.time * 10) % 30 === 0)
         trace(`  t${sim.time.toFixed(1)} (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)}) ${(p.psi * 57.3).toFixed(0)}° u${p.u.toFixed(2)} r${(p.r * 57.3).toFixed(1)} thr${sim.yacht.controls.throttle} helm${sim.yacht.controls.helm}`);
       if (r === true) i++;
@@ -321,6 +323,7 @@ export function retryLoop(build: (attempt: number) => Phase[], tries: number, re
   return {
     note: undefined,
     timeout: 1e9,
+    failReason: () => `${tries} Anläufe, zuletzt: ${phases[Math.min(i, phases.length - 1)]?.note ?? '–'}`,
     start: () => {
       attempt = 0;
       phases = build(0);

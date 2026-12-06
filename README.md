@@ -272,6 +272,12 @@ Zu jeder Aufgabe, für die es eine gibt, zeigt das Panel „▶ Musterlösung“
 
 Läufe mit Musterlösung oder Geisterboot zählen nicht als Bestleistung.
 
+Die App zeigt ehrlich, wie gut der Autopilot ist: Im Aufgaben-Dialog steht an
+jeder Aufgabe „▶ Musterlösung“ (★★★), „⚠ Musterlösung mit Kontakt“ oder
+„✘ Autopilot ungelöst“ – der Filter „⚠ Musterlösung offen“ zeigt nur die
+noch nicht guten. Bei ungelösten Aufgaben lässt sich der beste Fehlversuch des
+Autopiloten als „▶ Autopilot-Versuch“ ansehen; am Ende steht, woran er scheitert.
+
 **Erzeugt werden die Lösungen automatisch** von einem Autopiloten
 (`src/autopilot/`): Wegplanung im Hafenbecken (Raster mit Abstand zu
 Hindernissen, A*), Bahnregler mit Dämpfung der Querbewegung, Fahrtregler,
@@ -287,8 +293,9 @@ npm run solutions -- box-eng   # nur Aufgaben, deren ID das enthält
 ```
 
 Das Skript prüft zuerst, ob eine gespeicherte Lösung mit der aktuellen Physik
-noch aufgeht, und fährt nur sonst neu (mehrere Parametervarianten, die beste
-gewinnt). Behalten werden nur vorbildliche Fahrten (mindestens ★★). Ergebnis:
+noch aufgeht, und fährt nur sonst neu (mehrere Parametervarianten, auch mit
+Leinen-Techniken; die beste gewinnt). Gelingt keine Variante, wird der Versuch
+gespeichert, der am weitesten kam. Ergebnis:
 `public/solutions/<id>.json` und die Übersicht `index.json`.
 
 **Nach einer Änderung an der Physik** schlägt `npm test` fehl

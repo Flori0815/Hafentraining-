@@ -38,6 +38,9 @@ export const VARIANTS: PlanParams[] = [
   { ...DEFAULT_PARAMS, offset: 0.6 },
   { ...DEFAULT_PARAMS, offset: -0.6 },
   { ...DEFAULT_PARAMS, cruise: 1.5, approach: 0.6, stage: 0.45 },
+  // mit Leinen (Manöverleinen über die Dalben, Luvleine …)
+  { ...DEFAULT_PARAMS, lines: true },
+  { ...DEFAULT_PARAMS, lines: true, stage: 0.4 },
 ];
 
 export interface Attempt {
@@ -65,7 +68,7 @@ export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) =>
     time: r.time,
     contacts: sim.status.contacts,
     hardContacts: sim.status.hardContacts,
-    recording: r.ok ? rec.finish(sim) : undefined,
+    recording: r.ok ? rec.finish(sim) : { ...rec.finish(sim), failure: r.reason },
     ...(res ? { contacts: res.contacts, hardContacts: res.hardContacts } : {}),
   };
 }
@@ -73,18 +76,27 @@ export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) =>
 const better = (a: Attempt, b: Attempt) =>
   a.hardContacts - b.hardContacts || a.contacts - b.contacts || a.time - b.time;
 
-/** Beste erfolgreiche Fahrt über alle Varianten (oder null). */
-export function solveTask(t: TaskDef, variants = VARIANTS, stopEarly = true): { best: Attempt | null; attempts: Attempt[] } {
+/** Wie weit ein Fehlversuch gekommen ist (Nummer der Phase, an der er scheiterte). */
+const progress = (a: Attempt) => Number(/Phase (\d+)/.exec(a.reason)?.[1] ?? 99);
+const betterFailure = (a: Attempt, b: Attempt) => progress(b) - progress(a) || a.hardContacts - b.hardContacts || a.contacts - b.contacts;
+
+/**
+ * Beste erfolgreiche Fahrt über alle Varianten (oder null) und – falls keine
+ * gelingt – der Fehlversuch, der am weitesten kam (zum Ansehen in der App).
+ */
+export function solveTask(t: TaskDef, variants = VARIANTS, stopEarly = true): { best: Attempt | null; bestFailure: Attempt | null; attempts: Attempt[] } {
   const attempts: Attempt[] = [];
   let best: Attempt | null = null;
+  let bestFailure: Attempt | null = null;
   for (const v of variants) {
     const a = attempt(t, v);
     attempts.push(a);
     if (a.ok && (!best || better(a, best) < 0)) best = a;
+    if (!a.ok && (!bestFailure || betterFailure(a, bestFailure) < 0)) bestFailure = a;
     // drei Sterne gefunden: gut genug
     if (stopEarly && best && best.contacts === 0) break;
   }
-  return { best, attempts };
+  return { best, bestFailure, attempts };
 }
 
 /** Aufzeichnung ohne Nachführen abspielen; true, wenn die Aufgabe damit gelöst wird. */
