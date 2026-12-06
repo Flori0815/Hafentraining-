@@ -34,6 +34,8 @@ export const SPACE: Dim[] = [
   { key: 'lines', kind: 'bool', p: 0.3 },
   { key: 'midSpring', kind: 'bool', p: 0.4 },
   { key: 'orient', kind: 'enum', values: ['bow', 'stern'] },
+  { key: 'departSpring', kind: 'enum', values: ['fwd', 'aft'] },
+  { key: 'springThr', kind: 'num', min: 0.2, max: 0.75 },
 ];
 
 /** kleiner, schneller Zufallsgenerator mit festem Startwert (mulberry32) */
@@ -98,13 +100,17 @@ export interface TrainResult {
  * Eine Aufgabe trainieren. `budget`: Zahl der Fahrten. `onTry` meldet jede Fahrt.
  * Bricht ab, sobald eine Fahrt ★★★ erreicht.
  */
-export function train(t: TaskDef, budget: number, onTry?: (a: Attempt, r: number, i: number) => void): TrainResult {
-  const rng = rngFrom(t.id);
+export function train(t: TaskDef, budget: number, onTry?: (a: Attempt, r: number, i: number) => void, fixed?: Partial<PlanParams>): TrainResult {
+  const rng = rngFrom(t.id + (fixed ? JSON.stringify(fixed) : ''));
+  // feste Parameter (eine bestimmte Strategie) gelten für jede Fahrt
+  const fix = (p: PlanParams): PlanParams => (fixed ? { ...p, ...fixed } : p);
+  const seeds = fixed ? [DEFAULT_PARAMS, ...VARIANTS.slice(1, 3)] : VARIANTS;
   const tries: TrainResult['tries'] = [];
   const scored: { a: Attempt; r: number }[] = [];
   let best: Attempt | null = null;
   let bestFailure: Attempt | null = null;
-  const run = (params: PlanParams) => {
+  const run = (raw: PlanParams) => {
+    const params = fix(raw);
     const a = attempt(t, params);
     const r = reward(a);
     const stars = a.recording?.result?.stars ?? 0;
@@ -119,7 +125,7 @@ export function train(t: TaskDef, budget: number, onTry?: (a: Attempt, r: number
     return stars === 3;
   };
   // 1. bekannte Strategien
-  for (const v of VARIANTS) {
+  for (const v of seeds) {
     if (tries.length >= budget) break;
     if (run(v)) return { best, bestFailure, tries };
   }

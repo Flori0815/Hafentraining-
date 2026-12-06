@@ -4,11 +4,11 @@ import { writeFileSync } from 'node:fs';
 import { TASKS } from '../src/tasks/catalog';
 import { train } from '../src/autopilot/train';
 
-const [id, budget, out] = process.argv.slice(2);
+const [id, budget, out, fixedJson] = process.argv.slice(2);
 const t = TASKS.find((x) => x.id === id);
 if (!t) throw new Error(`Aufgabe ${id} unbekannt`);
 const t0 = Date.now();
-const r = train(t, Number(budget));
+const r = train(t, Number(budget), undefined, fixedJson ? JSON.parse(fixedJson) : undefined);
 writeFileSync(
   out,
   JSON.stringify({

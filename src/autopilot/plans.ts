@@ -47,6 +47,10 @@ export interface PlanParams {
   orient?: 'bow' | 'stern';
   /** längsseits: erst eine Leine von der Mittelklampe, dann in sie eindampfen (hält das Boot am Steg) */
   midSpring?: boolean;
+  /** Ablegen längsseits: in die Vorspring (Heck schwenkt aus, rückwärts ab) oder Achterspring (Bug schwenkt aus, voraus ab) eindampfen */
+  departSpring?: 'fwd' | 'aft';
+  /** Hebel beim Eindampfen in eine Spring (Ablegen) */
+  springThr?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -998,6 +1002,83 @@ function alongsideMidSpring(sim: Simulation, berth: Berth, o: Orientation, prm: 
   ];
 }
 
+/**
+ * Ablegen längsseits über die Achterspring (Recherche, z. B. YACHT „Ablegen
+ * längsseits ganz kontrolliert“): alle Leinen bis auf die Achterspring los,
+ * Ballfender ans Heck auf der Stegseite, rückwärts in die Spring eindampfen –
+ * das Heck legt sich an den Steg, der Bug schwenkt ab. Dann Spring los und
+ * voraus vom Steg weg.
+ */
+function departAftSpring(
+  prm: PlanParams,
+  berth: Berth,
+  o: Orientation,
+  releaseAll: (keep?: (id: number) => boolean) => Phase,
+  toZone: (note: string) => Phase[],
+): Phase[] {
+  let springId = -1;
+  const pierToPort = pierSide(o) === 'p';
+  const off = (p: Pilot) => Math.abs(wrapAngle(p.psi - mooredPose(p.y, berth, o).psi));
+  return [
+    {
+      note: 'Alle Leinen bis auf die Achterspring los',
+      timeout: 120,
+      start: (p) => {
+        const spring = p.sim.lines.lines.find((l) => classifyLine('alongside', p.y, l) === 'aftSpring');
+        springId = spring?.id ?? -1;
+      },
+      tick: (p) => (springId < 0 ? 'fail' : releaseAll((id) => id === springId).tick(p)),
+    },
+    {
+      note: 'Ballfender ans Heck auf der Stegseite – dort legt sich das Heck beim Eindampfen an',
+      timeout: 40,
+      tick: (p) => {
+        p.set(0, 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          const hull = p.y.model.cfg.hull;
+          p.act({ k: 'ball', x: -hull.loa / 2 + 1.0, y: (pierToPort ? -1 : 1) * hull.beam * 0.4 });
+        }
+        return !p.sim.crew.busy && p.sim.crew.atHelm && !!p.sim.fenders.ball && p.sim.time >= (p.sim.fenders.ball.readyAt ?? 0);
+      },
+    },
+    {
+      note: 'Rückwärts in die Achterspring eindampfen – der Bug schwenkt vom Steg ab',
+      timeout: 40,
+      tick: (p) => {
+        p.set(-(prm.springThr ?? 0.35), 0);
+        return off(p) > 0.5 || (p.phaseTime > 25 && off(p) > 0.3);
+      },
+    },
+    {
+      note: 'Achterspring los und voraus vom Steg weg',
+      timeout: 40,
+      tick: (p) => {
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          p.act({ k: 'line', id: springId, act: 'release' });
+        }
+        if (p.sim.crew.busy) {
+          p.set(-0.2, 0);
+          return false;
+        }
+        if (!p.sim.crew.atHelm) {
+          p.act({ k: 'helm' });
+          return false;
+        }
+        const h = mooredPose(p.y, berth, o).psi + (pierToPort ? 1 : -1) * 0.5;
+        p.set(0.45, p.helmFor(h));
+        if (!p.mem.t0) p.mem.t0 = p.phaseTime;
+        const f = mooredPose(p.y, berth, o).pos;
+        const away = -dot({ x: p.pos.x - f.x, y: p.pos.y - f.y }, berth.pierDir);
+        return (p.phaseTime - p.mem.t0 > 4 && away > p.y.model.cfg.hull.beam + 3) || p.phaseTime - p.mem.t0 > 20;
+      },
+    },
+    stopPhase('Aufstoppen'),
+    ...toZone('Zur Ausfahrt'),
+  ];
+}
+
 /** Abstimmung: Eindampfen in die Mittelleine (Hebel, Ruder vom Steg weg, Zielabstand zum Steg beim Heranfahren) */
 export const MIDSPRING = { thr: 0.25, helm: 0.15, gap: 1.6 };
 
@@ -1115,6 +1196,7 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
   // längsseits: in die Vorspring eindampfen, dann rückwärts ablegen
   let springId = -1;
   const pierToPort = pierSide(o) === 'p';
+  if (prm.departSpring === 'aft') return departAftSpring(prm, berth, o, releaseAll, toZone);
   return [
     {
       note: 'Alle Leinen bis auf die Vorspring los',
@@ -1143,7 +1225,7 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
       note: 'In die Vorspring eindampfen: Ruder zum Steg, langsam voraus – das Heck schwenkt ab',
       timeout: 40,
       tick: (p) => {
-        p.set(0.3, pierToPort ? -1 : 1);
+        p.set(prm.springThr ?? 0.3, pierToPort ? -1 : 1);
         const off = Math.abs(wrapAngle(p.psi - mooredPose(p.y, berth, o).psi));
         return off > 0.45 || (p.phaseTime > 25 && off > 0.25);
       },
