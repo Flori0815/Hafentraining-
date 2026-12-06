@@ -2,12 +2,11 @@
  "physics": "r1-9619ce67",
  "solutions": {
   "ablegen-achterspring": {
-   "solved": false,
-   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
-   "time": 323.5,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 245.05833333319262,
+   "stars": 1,
+   "contacts": 10,
+   "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -40,7 +39,7 @@
   },
   "ablegen-box-strom": {
    "solved": true,
-   "time": 156.76666666660626,
+   "time": 155.0666666666078,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -76,7 +75,7 @@
   },
   "ablegen-laengsseits-ablandig": {
    "solved": true,
-   "time": 107.50833333331772,
+   "time": 101.06666666665691,
    "stars": 1,
    "contacts": 1,
    "hardContacts": 1,
@@ -141,9 +140,9 @@
   },
   "ablegen-strom-laengsseits": {
    "solved": true,
-   "time": 105.45416666665292,
+   "time": 101.59166666665644,
    "stars": 1,
-   "contacts": 5,
+   "contacts": 4,
    "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -187,9 +186,9 @@
   },
   "box-eng": {
    "solved": true,
-   "time": 506.98333333295443,
-   "stars": 2,
-   "contacts": 3,
+   "time": 136.19166666662497,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -213,11 +212,10 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-rueckwaerts": {
-   "solved": false,
-   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
-   "time": 392.7,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 193.88749999990583,
+   "stars": 2,
+   "contacts": 2,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -254,8 +252,8 @@
   },
   "box-sturm-rueckwaerts": {
    "solved": false,
-   "failure": "Phase 1 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
-   "time": 240,
+   "failure": "Phase 2 (Vor der Box aufstoppen) Zeitlimit",
+   "time": 76.6,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -263,22 +261,20 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-sued-rueckwaerts": {
-   "solved": false,
-   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
-   "time": 384.6,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 237.5958333331994,
+   "stars": 2,
+   "contacts": 10,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-ablegen-auflandig": {
-   "solved": false,
-   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
-   "time": 381.8,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 262.4499999998435,
+   "stars": 1,
+   "contacts": 14,
+   "hardContacts": 6,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -293,7 +289,7 @@
   },
   "einhand-ablegen-box-wind": {
    "solved": true,
-   "time": 181.59166666658368,
+   "time": 170.71666666659357,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -302,7 +298,7 @@
   },
   "einhand-ablegen-laengsseits": {
    "solved": true,
-   "time": 153.83749999994225,
+   "time": 149.5208333332795,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -340,8 +336,8 @@
   },
   "einhand-laengsseits-ablandig": {
    "solved": false,
-   "failure": "Phase 4 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
-   "time": 301.3,
+   "failure": "Phase 7 abgebrochen",
+   "time": 251.4,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -359,8 +355,8 @@
   },
   "einhand-manoeverleinen-box": {
    "solved": false,
-   "failure": "Phase 7 (Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest) Zeitlimit",
-   "time": 230.2,
+   "failure": "Phase 9 (An den Leinen rückwärts hinein: dosiert fieren, die Seite, zu der das Heck soll, mehr halten) Zeitlimit",
+   "time": 409.8,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -369,7 +365,7 @@
   },
   "eng-ablegen": {
    "solved": true,
-   "time": 134.97083333329275,
+   "time": 123.04583333330359,
    "stars": 1,
    "contacts": 1,
    "hardContacts": 1,
@@ -397,8 +393,8 @@
   },
   "eng-rueckwaerts-seitenwind": {
    "solved": false,
-   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
-   "time": 370.3,
+   "failure": "Phase 1 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
+   "time": 240,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -417,9 +413,9 @@
   },
   "laengsseits-auflandig": {
    "solved": true,
-   "time": 91.72083333333208,
-   "stars": 2,
-   "contacts": 1,
+   "time": 105.19999999998649,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -452,12 +448,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "langkieler-box": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 131.1249999999629,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Langkiel)"
   },
@@ -472,9 +467,9 @@
   },
   "luecke-b": {
    "solved": true,
-   "time": 144.39999999995084,
-   "stars": 2,
-   "contacts": 1,
+   "time": 123.89166666663616,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -491,16 +486,16 @@
   },
   "seiten-ablegen-einhand": {
    "solved": true,
-   "time": 263.3916666665093,
+   "time": 294.26249999981457,
    "stars": 1,
-   "contacts": 12,
-   "hardContacts": 3,
+   "contacts": 10,
+   "hardContacts": 2,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-ablegen-g1": {
    "solved": true,
-   "time": 126.59999999996703,
+   "time": 125.2333333333016,
    "stars": 1,
    "contacts": 1,
    "hardContacts": 1,
@@ -518,10 +513,10 @@
   },
   "seiten-ablegen-g2-heck": {
    "solved": true,
-   "time": 230.75416666653896,
-   "stars": 1,
-   "contacts": 5,
-   "hardContacts": 3,
+   "time": 198.83333333323466,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -537,17 +532,17 @@
   },
   "seiten-g1-vorwaerts": {
    "solved": true,
-   "time": 336.84999999977583,
+   "time": 341.2999999997718,
    "stars": 1,
-   "contacts": 8,
-   "hardContacts": 3,
+   "contacts": 9,
+   "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-g2-rueckwaerts": {
    "solved": false,
-   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
-   "time": 478.9,
+   "failure": "Phase 4 (Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest) Zeitlimit",
+   "time": 285.7,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -556,8 +551,8 @@
   },
   "seiten-g2-wahl": {
    "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
+   "failure": "Phase 1 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
+   "time": 240,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
