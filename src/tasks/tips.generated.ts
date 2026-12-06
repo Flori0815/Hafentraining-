@@ -8,4 +8,257 @@ export interface TaskTip {
   time: number;
 }
 
-export const TIPS: Record<string, TaskTip[]> = {};
+export const TIPS: Record<string, TaskTip[]> = {
+  "ablegen-laengsseits-ablandig": [
+    {
+      "strategy": "ab-vorspring",
+      "name": "In die Vorspring eindampfen, Heck ausdrehen",
+      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
+      "stars": 3,
+      "time": 100
+    },
+    {
+      "strategy": "ab-achterspring",
+      "name": "In die Achterspring eindampfen, Bug ausdrehen",
+      "how": "Alle Leinen bis auf die Achterspring los, Ballfender ans Heck, rückwärts in die Spring eindampfen – der Bug schwenkt ab. Dann Spring los und voraus weg. Bei auflandigem Wind drückt der Wind den Bug zurück.",
+      "stars": 3,
+      "time": 126
+    }
+  ],
+  "ablegen-laengsseits-flaute": [
+    {
+      "strategy": "ab-vorspring",
+      "name": "In die Vorspring eindampfen, Heck ausdrehen",
+      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
+      "stars": 3,
+      "time": 105
+    },
+    {
+      "strategy": "ab-achterspring",
+      "name": "In die Achterspring eindampfen, Bug ausdrehen",
+      "how": "Alle Leinen bis auf die Achterspring los, Ballfender ans Heck, rückwärts in die Spring eindampfen – der Bug schwenkt ab. Dann Spring los und voraus weg. Bei auflandigem Wind drückt der Wind den Bug zurück.",
+      "stars": 3,
+      "time": 148
+    }
+  ],
+  "ablegen-laengsseits-stb": [
+    {
+      "strategy": "ab-achterspring",
+      "name": "In die Achterspring eindampfen, Bug ausdrehen",
+      "how": "Alle Leinen bis auf die Achterspring los, Ballfender ans Heck, rückwärts in die Spring eindampfen – der Bug schwenkt ab. Dann Spring los und voraus weg. Bei auflandigem Wind drückt der Wind den Bug zurück.",
+      "stars": 3,
+      "time": 109
+    },
+    {
+      "strategy": "ab-vorspring",
+      "name": "In die Vorspring eindampfen, Heck ausdrehen",
+      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
+      "stars": 3,
+      "time": 115
+    }
+  ],
+  "box-brise-vorn": [
+    {
+      "strategy": "box-luv",
+      "name": "Von Luv anfahren, Bug in den Wind vorhalten",
+      "how": "Auf der Luvseite der Box anfahren und den Bug in den Wind vorhalten – der Wind versetzt das Boot beim Einfahren zur Mitte. Ruder nach Luv halten, damit der Bug nicht abfällt; mit kurzen Schüben (Schraubenstrahl aufs Ruder) oder dem Bugstrahl nachhelfen.",
+      "stars": 3,
+      "time": 131
+    },
+    {
+      "strategy": "box-standard",
+      "name": "Aufstoppen, ausrichten, langsam einfahren",
+      "how": "Im Bogen vor die Box, vor den Dalben aufstoppen, genau auf die Boxachse ausrichten und langsam gerade einfahren; Heckleinen über die Dalben, Bugleinen an den Steg.",
+      "stars": 3,
+      "time": 152
+    },
+    {
+      "strategy": "box-luv-gleiten",
+      "name": "Von Luv hineingleiten",
+      "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
+      "stars": 3,
+      "time": 159
+    },
+    {
+      "strategy": "box-gleiten",
+      "name": "Hineingleiten, Leinen im Vorbeifahren",
+      "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
+      "stars": 3,
+      "time": 172
+    }
+  ],
+  "box-eng": [
+    {
+      "strategy": "box-luv",
+      "name": "Von Luv anfahren, Bug in den Wind vorhalten",
+      "how": "Auf der Luvseite der Box anfahren und den Bug in den Wind vorhalten – der Wind versetzt das Boot beim Einfahren zur Mitte. Ruder nach Luv halten, damit der Bug nicht abfällt; mit kurzen Schüben (Schraubenstrahl aufs Ruder) oder dem Bugstrahl nachhelfen.",
+      "stars": 3,
+      "time": 135
+    },
+    {
+      "strategy": "box-gleiten",
+      "name": "Hineingleiten, Leinen im Vorbeifahren",
+      "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
+      "stars": 3,
+      "time": 137
+    },
+    {
+      "strategy": "box-luv-gleiten",
+      "name": "Von Luv hineingleiten",
+      "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
+      "stars": 2,
+      "time": 142
+    }
+  ],
+  "box-flaute": [
+    {
+      "strategy": "box-standard",
+      "name": "Aufstoppen, ausrichten, langsam einfahren",
+      "how": "Im Bogen vor die Box, vor den Dalben aufstoppen, genau auf die Boxachse ausrichten und langsam gerade einfahren; Heckleinen über die Dalben, Bugleinen an den Steg.",
+      "stars": 3,
+      "time": 141
+    },
+    {
+      "strategy": "box-gleiten",
+      "name": "Hineingleiten, Leinen im Vorbeifahren",
+      "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
+      "stars": 3,
+      "time": 157
+    }
+  ],
+  "box-rueckenwind": [
+    {
+      "strategy": "box-luv-gleiten",
+      "name": "Von Luv hineingleiten",
+      "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
+      "stars": 3,
+      "time": 157
+    },
+    {
+      "strategy": "box-luv",
+      "name": "Von Luv anfahren, Bug in den Wind vorhalten",
+      "how": "Auf der Luvseite der Box anfahren und den Bug in den Wind vorhalten – der Wind versetzt das Boot beim Einfahren zur Mitte. Ruder nach Luv halten, damit der Bug nicht abfällt; mit kurzen Schüben (Schraubenstrahl aufs Ruder) oder dem Bugstrahl nachhelfen.",
+      "stars": 3,
+      "time": 158
+    },
+    {
+      "strategy": "box-gleiten",
+      "name": "Hineingleiten, Leinen im Vorbeifahren",
+      "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
+      "stars": 3,
+      "time": 181
+    }
+  ],
+  "einhand-ablegen-laengsseits": [
+    {
+      "strategy": "ab-vorspring",
+      "name": "In die Vorspring eindampfen, Heck ausdrehen",
+      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
+      "stars": 3,
+      "time": 179
+    },
+    {
+      "strategy": "ab-achterspring",
+      "name": "In die Achterspring eindampfen, Bug ausdrehen",
+      "how": "Alle Leinen bis auf die Achterspring los, Ballfender ans Heck, rückwärts in die Spring eindampfen – der Bug schwenkt ab. Dann Spring los und voraus weg. Bei auflandigem Wind drückt der Wind den Bug zurück.",
+      "stars": 3,
+      "time": 197
+    }
+  ],
+  "einhand-laengsseits-flaute": [
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 3,
+      "time": 222
+    },
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 2,
+      "time": 225
+    }
+  ],
+  "laengsseits-auflandig": [
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 3,
+      "time": 123
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 97
+    }
+  ],
+  "laengsseits-flaute": [
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 3,
+      "time": 108
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 105
+    }
+  ],
+  "laengsseits-stb": [
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 3,
+      "time": 119
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 104
+    }
+  ],
+  "langkieler-luecke-b": [
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 3,
+      "time": 161
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 164
+    }
+  ],
+  "luecke-b": [
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 2,
+      "time": 136
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 135
+    }
+  ]
+};
