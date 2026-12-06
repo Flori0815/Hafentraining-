@@ -5,7 +5,7 @@
  * Festpunkte), nicht aus einem bestimmten Hafen.
  */
 import type { Berth, Harbor } from '../harbor/harbor';
-import { bodyToWorld, clamp, dot, worldToBody, wrapAngle, type Vec2 } from '../physics/vec';
+import { bodyToWorld, clamp, compassDir, dot, worldToBody, wrapAngle, type Vec2 } from '../physics/vec';
 import { STD_FENDER, type FenderSide } from '../physics/fenders';
 import { classifyLine, isTaut } from '../sim/evaluation';
 import { mooredPose, mooringPlan, pierSide } from '../sim/mooring';
@@ -35,6 +35,18 @@ export interface PlanParams {
   lines?: boolean;
   /** Box vorwärts: mit Fahrt hineingleiten, Leinen im Vorbeifahren, Heckleinen bremsen (statt vorher aufzustoppen) */
   glide?: boolean;
+  /** Wind: Ruder-Vorsteuerung gegen das Abfallen, Vorhalt gegen die Abdrift, lernender Anteil (siehe WIND) */
+  windHelm?: number;
+  windCrab?: number;
+  windKi?: number;
+  /** Bugstrahlruder nutzen, falls vorhanden */
+  thruster?: boolean;
+  /** Anfahrt um so viele Meter nach Luv versetzt (bei 10 kn Querwind; skaliert mit dem Wind) */
+  windOffset?: number;
+  /** freie Wahl der Lage in der Box: Bug oder Heck voran (bei viel Wind: Heck in den Wind) */
+  orient?: 'bow' | 'stern';
+  /** längsseits: erst eine Leine von der Mittelklampe, dann in sie eindampfen (hält das Boot am Steg) */
+  midSpring?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -63,6 +75,18 @@ export function gridFor(h: Harbor): WaterGrid {
     grids.set(h.id, g);
   }
   return g;
+}
+
+/**
+ * Seitlicher Versatz der Anfahrt [m] entlang `lateral`: fester Anteil plus
+ * Versatz nach Luv, der mit dem Querwind wächst.
+ */
+function sideOffset(sim: Simulation, lateral: Vec2, prm: PlanParams): number {
+  const env = sim.env.settings;
+  if (!prm.windOffset || !env.windSpeedKn) return prm.offset;
+  const from = compassDir(env.windFromDeg);
+  const cross = dot(from, lateral); // > 0: Wind kommt von der Seite, in die `lateral` zeigt
+  return prm.offset + prm.windOffset * cross * Math.min(1.5, env.windSpeedKn / 10);
 }
 
 const centroid = (poly: Vec2[]): Vec2 => poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
@@ -262,7 +286,7 @@ function boxGeo(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams):
   while (w < 40 && g.clearanceAt(add(mouth, d, -(w + 0.5))) > 0.6) w += 0.5;
   const lateral = { x: d.y, y: -d.x }; // rechts der Einfahrtsrichtung (zum Steg blickend)
   const stageDist = Math.max(3, Math.min(w * prm.stage, sim.yacht.model.cfg.hull.loa));
-  const stage = add(add(mouth, d, -stageDist), lateral, prm.offset);
+  const stage = add(add(mouth, d, -stageDist), lateral, sideOffset(sim, lateral, prm));
   return { d, w, mouth, stage, final: mooredPose(sim.yacht, berth, o) };
 }
 
@@ -308,7 +332,8 @@ function fenderPhase(sim: Simulation, sides: FenderSide[], note: string, cruise:
 export function moorPlan(sim: Simulation, prm: PlanParams): Phase[] {
   const berth = sim.targetBerth!;
   const task = sim.task;
-  const o: Orientation = (task?.goal.kind === 'moor' && task.goal.orientation) || (berth.kind === 'box' ? 'bowToPier' : 'portSide');
+  const o: Orientation =
+    (task?.goal.kind === 'moor' && task.goal.orientation) || (berth.kind === 'box' ? (prm.orient === 'stern' ? 'sternToPier' : 'bowToPier') : 'portSide');
   const phases: Phase[] = [];
   const sides = fenderSides(berth, o);
   const late = tightBox(sim, berth);
@@ -340,7 +365,7 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
   const e = { x: l.x * sgn, y: l.y * sgn }; // Fahrtrichtung entlang des Fahrwassers
   const build = (straight: number, R: number) => {
     const b = L / 2 + straight;
-    const aEnd = add(add(g.mouth, g.d, -b), l, prm.offset);
+    const aEnd = add(add(g.mouth, g.d, -b), l, sideOffset(sim, l, prm));
     const c = add(aEnd, e, -R);
     const pts: Vec2[] = [];
     for (let k = 0; k <= 12; k++) {
@@ -886,6 +911,96 @@ function glideIn(_sim: Simulation, berth: Berth, o: Orientation, geo: () => BoxG
   };
 }
 
+/**
+ * Längsseits in die Mittelleine eindampfen (aus der Analyse einer eigenen Fahrt
+ * bei ablandigem Wind): parallel heranfahren, die Vorspring von der
+ * Mittelklampe zum Poller achteraus legen und belegen, dann mit wenig Gas
+ * voraus in sie eindampfen – sie zieht das Boot parallel an den Steg und hält
+ * es dort gegen den Wind. In Ruhe die übrigen Leinen ausbringen und
+ * dichtholen, zuletzt auskuppeln.
+ */
+function alongsideMidSpring(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, fin: () => { pos: Vec2; psi: number }, s1: () => Vec2): Phase[] {
+  const side = pierSide(o);
+  const springOf = () => mooringPlan(sim.yacht, sim.harbor, berth, o).find(([c]) => c === `mid-${side}`);
+  const toPier = side === 'p' ? -1 : 1; // Ruder zum Steg
+  const eindampf = (p: Pilot) => p.set(MIDSPRING.thr, -toPier * MIDSPRING.helm);
+  return [
+    travelPhase(s1, prm.cruise, 'Parallel zum Steg ansteuern, etwas Abstand halten'),
+    stopPhase(),
+    turnPhase(() => fin().psi, 'Parallel zum Steg ausrichten', true),
+    {
+      note: 'Langsam an den Steg, Vorspring von der Mittelklampe zum Poller achteraus',
+      timeout: 120,
+      tick: (p) => {
+        const f = fin();
+        const fw = { x: Math.sin(f.psi), y: Math.cos(f.psi) };
+        const b = add(f.pos, berth.pierDir, -MIDSPRING.gap);
+        const left = p.followLine(add(b, fw, -30), b, prm.approach);
+        const sp = springOf();
+        if (!sp) return 'fail';
+        const an = p.sim.harbor.anchors.find((x) => x.id === sp[1])!;
+        if (!p.mem.thrown && p.sim.lines.canReach(p.y, sp[0], an).ok && left > -3) {
+          p.mem.thrown = 1;
+          p.act({ k: 'throw', cleat: sp[0], anchor: sp[1] });
+        }
+        if (p.mem.thrown && p.sim.lines.lines.some((l) => l.cleatId === sp[0])) {
+          if (solo(p.sim)) p.set(0, 0);
+          return !p.sim.crew.busy;
+        }
+        return left > 1.5 ? 'fail' : false;
+      },
+    },
+    {
+      note: 'Vorspring belegen und mit wenig Gas voraus eindampfen – die Leine zieht das Boot parallel an den Steg',
+      timeout: 120,
+      tick: (p) => {
+        const sp = p.sim.lines.lines.find((l) => l.cleatId === `mid-${side}`);
+        if (!sp) return 'fail';
+        if (!p.mem.cleated) {
+          p.mem.cleated = 1;
+          p.act({ k: 'line', id: sp.id, act: 'cleated' });
+        }
+        eindampf(p);
+        // die übrigen Leinen, sobald in Reichweite (Einhand: nacheinander, die Maschine bleibt eingekuppelt)
+        const plan = mooringPlan(p.y, p.sim.harbor, berth, o);
+        const have = p.sim.lines.lines.map((l) => `${l.cleatId}|${l.anchor.id}`);
+        const todo = plan.filter(([c, a]) => !have.includes(`${c}|${a}`) && !(c === `mid-${side}`));
+        if (!p.sim.crew.busy && todo.length && p.phaseTime - (p.mem.last ?? -9) > 1.5) {
+          p.mem.last = p.phaseTime;
+          for (const [cleat, anchor] of solo(p.sim) ? todo.slice(0, 1) : todo) p.act({ k: 'throw', cleat, anchor });
+        }
+        return !todo.length && !p.sim.crew.busy && p.phaseTime > 6;
+      },
+    },
+    {
+      note: 'Leinen dichtholen, solange die Maschine in die Spring dampft – dann auskuppeln',
+      timeout: 90,
+      tick: (p) => {
+        eindampf(p);
+        const ls = p.sim.lines.lines.filter((l) => !l.slip && l.cleatId !== `mid-${side}`);
+        if (p.sim.crew.busy) return false;
+        const idx = p.mem.idx ?? 0;
+        if (idx < ls.length && p.phaseTime - (p.mem.since ?? -9) > (solo(p.sim) ? 5 : 0.5)) {
+          p.act({ k: 'line', id: ls[idx].id, act: 'heave' });
+          p.mem.idx = idx + 1;
+          p.mem.since = p.phaseTime;
+          return false;
+        }
+        if (idx >= ls.length && p.phaseTime - (p.mem.since ?? 0) > 6) {
+          for (const l of p.sim.lines.lines) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+          if (solo(p.sim)) p.act({ k: 'helm' });
+          return true;
+        }
+        return false;
+      },
+    },
+    linesPhases(berth, o)[2],
+  ];
+}
+
+/** Abstimmung: Eindampfen in die Mittelleine (Hebel, Ruder vom Steg weg, Zielabstand zum Steg beim Heranfahren) */
+export const MIDSPRING = { thr: 0.25, helm: 0.15, gap: 1.6 };
+
 /** Abstimmung des Hineingleitens */
 /** Abstand des Bogens zu Hindernissen über die halbe Breite hinaus [m] (das Heck schwenkt aus) */
 export let ARC_CLEAR = 3;
@@ -908,6 +1023,7 @@ function moorAlongside(sim: Simulation, berth: Berth, o: Orientation, prm: PlanP
     return add(add(f.pos, d, -(4 + prm.offset)), fw, -1.4 * L);
   };
   const s2 = () => add(fin().pos, d, -2.0);
+  if (prm.midSpring) return alongsideMidSpring(sim, berth, o, prm, fin, s1);
   return [
     travelPhase(s1, prm.cruise, 'Parallel zum Steg ansteuern, etwas Abstand halten'),
     stopPhase(),
