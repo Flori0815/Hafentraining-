@@ -38,6 +38,8 @@ export interface PlanParams {
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
 export let DEPART_SLOW = 0.3;
 export let DEPART_KICK = 0.06;
+/** Gasstoß voraus gegen den Radeffekt: Hebel und Ruder je rad Kursfehler */
+export const KICK = { thr: 0.2, gain: 8 };
 export let ASTERN_KICK = 0.06;
 export let ASTERN_GAIN = 1;
 export function setAsternKick(v: number, gain: number) {
@@ -888,7 +890,7 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
               if (p.phaseTime - m.kickFrom > 3 && Math.abs(err) > m.kickErr - 0.02) {
                 m.noKickUntil = p.phaseTime + 6;
                 m.kickFrom = undefined as unknown as number;
-              } else p.set(0.5, Math.sign(err));
+              } else p.set(KICK.thr, clamp(err * KICK.gain, -1, 1));
             }
           }
           return left > -1;

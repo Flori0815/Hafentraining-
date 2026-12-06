@@ -3,7 +3,7 @@
  * ein einfacher Ablauf-Motor für Manöverphasen. Jede Phase kann einen
  * Kommentar tragen, der in der Musterlösung angezeigt wird.
  */
-import { IDLE_LEVER } from '../physics/yacht';
+import { IDLE_LEVER, NEUTRAL_ZONE } from '../physics/yacht';
 import { bodyToWorld, clamp, wrapAngle, type Vec2 } from '../physics/vec';
 import type { Action } from '../sim/actions';
 import type { Simulation } from '../sim/simulation';
@@ -16,6 +16,8 @@ const DEG = Math.PI / 180;
 
 /** Ticks pro Sekunde, mit denen der Autopilot entscheidet */
 export const PILOT_HZ = 10;
+/** Mindestdauer eines eingelegten Gangs [s] */
+export const GEAR_MIN_S = 2.5;
 /** Ruderlage je Bahnkrümmung [1/(1/m)]: Hartruder ≈ Wendekreis-Radius 6,5 m */
 const KAPPA_HELM = 6;
 /** Bahnregler: Gewicht Querversatz, Quergeschwindigkeit, Weichheit bei kleiner Fahrt */
@@ -52,10 +54,31 @@ export class Pilot {
     return this.sim.yacht.model.cfg.hull.loa;
   }
 
-  /** Hebel und Ruder setzen (auf 0,01 gerundet, damit die Wiedergabe exakt ist). */
+  /** eingelegte Richtung des Hebels (−1, 0, 1) und seit wann */
+  private gearDir = 0;
+  private gearSince = -99;
+
+  /**
+   * Hebel und Ruder setzen (auf 0,01 gerundet, damit die Wiedergabe exakt ist).
+   * Geglättet wie ein Skipper schaltet: Ein eingelegter Gang bleibt mindestens
+   * GEAR_MIN_S drin – Schalten und Hochdrehen dauern gut eine Sekunde, kürzere
+   * Schübe bringen fast nichts und das Hin und Her verwirrt beim Zusehen.
+   */
   set(throttle: number, helm: number): void {
     const c = this.sim.yacht.controls;
-    c.throttle = q2(clamp(throttle, -1, 1));
+    let t = clamp(throttle, -1, 1);
+    const want = t > NEUTRAL_ZONE ? 1 : t < -NEUTRAL_ZONE ? -1 : 0;
+    const now = this.sim.time;
+    if (want !== this.gearDir) {
+      if (this.gearDir !== 0 && now - this.gearSince < GEAR_MIN_S) {
+        // Gang noch halten: mit der bisherigen Stellung (mindestens Standgas) weiter
+        t = this.gearDir * Math.max(IDLE_LEVER, Math.abs(c.throttle));
+      } else {
+        this.gearDir = want;
+        this.gearSince = now;
+      }
+    }
+    c.throttle = q2(t);
     c.helm = q2(clamp(helm, -1, 1));
   }
 
@@ -144,7 +167,7 @@ export class Pilot {
     }
     if (m.kick === 1) {
       this.set(0.6, dir);
-      if (t - m.kickT >= 1.3) {
+      if (t - m.kickT >= 2.5) {
         m.kick = 2;
         m.kickT = t;
       }
