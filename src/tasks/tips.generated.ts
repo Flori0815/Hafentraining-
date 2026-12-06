@@ -73,6 +73,13 @@ export const TIPS: Record<string, TaskTip[]> = {
       "time": 152
     },
     {
+      "strategy": "box-achterleinen-winsch",
+      "name": "Achterleinen über die Mittschiffsklampen auf die Winschen",
+      "how": "Sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine darüber und über die Klampe nach achtern auf die Winsch. Vom Ruder aus dosiert fieren – die Seite, zu der das Boot soll, mehr halten – und kurz vor dem Steg beide dichtnehmen: Sie stoppen das Boot und bleiben als Dalbenleinen.",
+      "stars": 3,
+      "time": 158
+    },
+    {
       "strategy": "box-luv-gleiten",
       "name": "Von Luv hineingleiten",
       "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
@@ -89,25 +96,25 @@ export const TIPS: Record<string, TaskTip[]> = {
   ],
   "box-eng": [
     {
-      "strategy": "box-luv",
-      "name": "Von Luv anfahren, Bug in den Wind vorhalten",
-      "how": "Auf der Luvseite der Box anfahren und den Bug in den Wind vorhalten – der Wind versetzt das Boot beim Einfahren zur Mitte. Ruder nach Luv halten, damit der Bug nicht abfällt; mit kurzen Schüben (Schraubenstrahl aufs Ruder) oder dem Bugstrahl nachhelfen.",
+      "strategy": "box-luv-gleiten",
+      "name": "Von Luv hineingleiten",
+      "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
       "stars": 3,
-      "time": 135
+      "time": 136
     },
     {
       "strategy": "box-gleiten",
       "name": "Hineingleiten, Leinen im Vorbeifahren",
       "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
       "stars": 3,
-      "time": 137
+      "time": 147
     },
     {
-      "strategy": "box-luv-gleiten",
-      "name": "Von Luv hineingleiten",
-      "how": "Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.",
+      "strategy": "box-achterleinen-winsch",
+      "name": "Achterleinen über die Mittschiffsklampen auf die Winschen",
+      "how": "Sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine darüber und über die Klampe nach achtern auf die Winsch. Vom Ruder aus dosiert fieren – die Seite, zu der das Boot soll, mehr halten – und kurz vor dem Steg beide dichtnehmen: Sie stoppen das Boot und bleiben als Dalbenleinen.",
       "stars": 2,
-      "time": 142
+      "time": 139
     }
   ],
   "box-flaute": [
@@ -124,6 +131,13 @@ export const TIPS: Record<string, TaskTip[]> = {
       "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
       "stars": 3,
       "time": 157
+    },
+    {
+      "strategy": "box-achterleinen-winsch",
+      "name": "Achterleinen über die Mittschiffsklampen auf die Winschen",
+      "how": "Sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine darüber und über die Klampe nach achtern auf die Winsch. Vom Ruder aus dosiert fieren – die Seite, zu der das Boot soll, mehr halten – und kurz vor dem Steg beide dichtnehmen: Sie stoppen das Boot und bleiben als Dalbenleinen.",
+      "stars": 3,
+      "time": 163
     }
   ],
   "box-rueckenwind": [
@@ -135,13 +149,6 @@ export const TIPS: Record<string, TaskTip[]> = {
       "time": 157
     },
     {
-      "strategy": "box-luv",
-      "name": "Von Luv anfahren, Bug in den Wind vorhalten",
-      "how": "Auf der Luvseite der Box anfahren und den Bug in den Wind vorhalten – der Wind versetzt das Boot beim Einfahren zur Mitte. Ruder nach Luv halten, damit der Bug nicht abfällt; mit kurzen Schüben (Schraubenstrahl aufs Ruder) oder dem Bugstrahl nachhelfen.",
-      "stars": 3,
-      "time": 158
-    },
-    {
       "strategy": "box-gleiten",
       "name": "Hineingleiten, Leinen im Vorbeifahren",
       "how": "Nach dem Bogen nicht aufstoppen: mit gut 0,5 m/s und Vorhalt zur Mitte weiter, kurz vor den Dalben auskuppeln und hineingleiten. Heckleinen über die Dalben, sobald das Heck vorbei ist, kurz vor dem Steg belegen – sie bremsen das Boot. Nur die Bugleinen dichtholen.",
@@ -151,18 +158,18 @@ export const TIPS: Record<string, TaskTip[]> = {
   ],
   "einhand-ablegen-laengsseits": [
     {
-      "strategy": "ab-vorspring",
-      "name": "In die Vorspring eindampfen, Heck ausdrehen",
-      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
-      "stars": 3,
-      "time": 179
-    },
-    {
       "strategy": "ab-achterspring",
       "name": "In die Achterspring eindampfen, Bug ausdrehen",
       "how": "Alle Leinen bis auf die Achterspring los, Ballfender ans Heck, rückwärts in die Spring eindampfen – der Bug schwenkt ab. Dann Spring los und voraus weg. Bei auflandigem Wind drückt der Wind den Bug zurück.",
       "stars": 3,
       "time": 197
+    },
+    {
+      "strategy": "ab-vorspring",
+      "name": "In die Vorspring eindampfen, Heck ausdrehen",
+      "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
+      "stars": 2,
+      "time": 152
     }
   ],
   "einhand-laengsseits-flaute": [
@@ -183,18 +190,18 @@ export const TIPS: Record<string, TaskTip[]> = {
   ],
   "laengsseits-auflandig": [
     {
-      "strategy": "laengs-standard",
-      "name": "Parallel heranfahren und aufstoppen",
-      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
-      "stars": 3,
-      "time": 123
-    },
-    {
       "strategy": "laengs-mittelspring",
       "name": "In die Mittelspring eindampfen",
       "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
       "stars": 2,
-      "time": 97
+      "time": 86
+    },
+    {
+      "strategy": "laengs-standard",
+      "name": "Parallel heranfahren und aufstoppen",
+      "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
+      "stars": 2,
+      "time": 92
     }
   ],
   "laengsseits-flaute": [
@@ -226,7 +233,7 @@ export const TIPS: Record<string, TaskTip[]> = {
       "name": "In die Mittelspring eindampfen",
       "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
       "stars": 2,
-      "time": 104
+      "time": 100
     }
   ],
   "langkieler-luecke-b": [
@@ -234,15 +241,15 @@ export const TIPS: Record<string, TaskTip[]> = {
       "strategy": "laengs-standard",
       "name": "Parallel heranfahren und aufstoppen",
       "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
-      "stars": 3,
-      "time": 161
+      "stars": 2,
+      "time": 152
     },
     {
       "strategy": "laengs-mittelspring",
       "name": "In die Mittelspring eindampfen",
       "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
       "stars": 2,
-      "time": 164
+      "time": 139
     }
   ],
   "luecke-b": [
@@ -250,15 +257,15 @@ export const TIPS: Record<string, TaskTip[]> = {
       "strategy": "laengs-standard",
       "name": "Parallel heranfahren und aufstoppen",
       "how": "Flach an die Lücke, parallel zum Steg aufstoppen; der auflandige Wind drückt das Boot an. Vorleine, Achterleine, Springs.",
-      "stars": 2,
-      "time": 136
+      "stars": 3,
+      "time": 163
     },
     {
       "strategy": "laengs-mittelspring",
       "name": "In die Mittelspring eindampfen",
       "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
       "stars": 2,
-      "time": 135
+      "time": 142
     }
   ]
 };

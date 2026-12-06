@@ -28,11 +28,23 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Wie „von Luv anfahren“, aber ohne aufzustoppen: mit Vorhalt in die Box gleiten und die Luv-Heckleine zuerst über die Dalbe.  
 **Quelle:** Kombination aus Recherche und eigener Fahrt
 
-### Luv-Achterleine über die Mittschiffsklampe auf die Winsch *(noch nicht im Autopiloten)*
+### Achterleinen über die Mittschiffsklampen auf die Winschen
 
-**Wann:** starker Seitenwind  
-**Wie:** Die Luv-Achterleine zuerst über die Dalbe, über die Mittschiffsklampe auf die Winsch und kontrolliert fieren – sie hält das Boot gegen den Wind auf Kurs.  
-**Quelle:** YACHT (Lesertipp „Achterleinen als Spring“)
+**Wann:** schmale Box, Seitenwind, Einhand  
+**Wie:** Sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine darüber und über die Klampe nach achtern auf die Winsch. Vom Ruder aus dosiert fieren – die Seite, zu der das Boot soll, mehr halten – und kurz vor dem Steg beide dichtnehmen: Sie stoppen das Boot und bleiben als Dalbenleinen.  
+**Quelle:** YACHT-Lesertipp „Achterleinen als Spring“; YACHT „6 Schritte in die Box“ (Achterleine vom Cockpit über Winsch und Heckblock zur Luvdalbe); YACHT TV Zweihandcrew (Rudergänger bedient Achterleine und Spring aus dem Cockpit)
+
+### In Luv aufstoppen und vor die Box versetzen lassen
+
+**Wann:** kräftiger Seitenwind  
+**Wie:** In Luv vor der Box aufstoppen, Bug zur Box und etwas in den Wind. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Dann mit Vorhalt hinein.  
+**Quelle:** eigene Fahrt (box-seitenwind)
+
+### Slipleine um die Dalbe zurück auf die Cockpit-Winsch *(noch nicht im Autopiloten)*
+
+**Wann:** Einhand, Seitenwind  
+**Wie:** Eine lange Leine von einer Klampe um die Luvdalbe und zurück auf die Cockpit-Winsch: mit wenig Gas voraus kriecht das Boot an der Leine entlang in die Box, der Skipper bleibt am Ruder und holt sie zuletzt über Slip ein.  
+**Quelle:** BoatUS „Maneuvering a boat with docklines“, Einhand-Erfahrungen (sailboatowners.com)
 
 ## Box, Heck voran
 
@@ -54,11 +66,23 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Rückwärts gegen den Wind ist stabil: Der Bug fällt nach Lee ab, das Heck zeigt von selbst in den Wind. Rückwärts mit wenig Ruder, der Wind hält den Kurs.  
 **Quelle:** NauticEd „How to dock in heavy wind“, Skipper-Hinweis
 
-### Radeffekt nutzen *(noch nicht im Autopiloten)*
+### Radeffekt nutzen
 
 **Wann:** Box auf der Seite, zu der das Heck rückwärts zieht  
 **Wie:** Vor der Box leicht anstellen und den Radeffekt das Heck in die Lücke ziehen lassen; kurz vor dem Steg mit kräftigem Schub voraus aufstoppen.  
 **Quelle:** YACHT „Hafenmanöver mit dem Radeffekt“
+
+### Radeffekt nutzen und Manöverleinen über die Dalben
+
+**Wann:** Wind und Radeffekt  
+**Wie:** Gegen die Zugrichtung des Radeffekts versetzt anfahren, sodass er das Heck vor die Box zieht; an den Dalben je eine Manöverleine doppelt über die Achterklampen ins Cockpit und an ihnen hinein.  
+**Quelle:** YACHT „Hafenmanöver mit dem Radeffekt“, Einhand-Technik aus der App
+
+### Lange Leine von der Heckdalbe zur Mittel- oder Bugklampe *(noch nicht im Autopiloten)*
+
+**Wann:** auflandiger Wind auf den Steg  
+**Wie:** Eine lange Leine von der Luv-Heckdalbe zur Mittelklampe, besser zur Bugklampe – sie hält das Boot vom Steg ab, während die Heckleinen an Land gehen.  
+**Quelle:** YACHT „Richtig festmachen – worauf es ankommt“
 
 ## Längsseits anlegen
 
@@ -98,7 +122,7 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 
 ## Im Fahrwasser
 
-### Heck voran gegen viel Wind *(noch nicht im Autopiloten)*
+### Heck voran gegen viel Wind
 
 **Wann:** Sturm, Wind von vorn im engen Fahrwasser  
 **Wie:** Rückwärts gegen den Wind fahren: Das Heck zeigt stabil in den Wind, der Bug fällt nicht unkontrolliert ab.  

@@ -13,7 +13,7 @@ import { PRESETS, SAILING_YACHT_36, cloneConfig, type YachtConfig } from '../phy
 import { Recorder, Replayer, physicsId, type Recording } from '../sim/recording';
 import { Simulation } from '../sim/simulation';
 import { taskEnv, type TaskDef } from '../tasks/types';
-import { DEFAULT_PARAMS, departPlan, moorPlan, type PlanParams } from './plans';
+import { ASTERN_WIND, DEFAULT_PARAMS, departPlan, moorPlan, type PlanParams } from './plans';
 import { runPhases, WIND } from './pilot';
 
 /** Yacht, mit der eine Musterlösung gefahren wird: Vorlage der Aufgabe, sonst die 36-Fuß-Referenz. */
@@ -76,6 +76,7 @@ function goalDistance(sim: Simulation): number {
 export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void): Attempt {
   // Windbewusstsein für diese Fahrt
   Object.assign(WIND, { helm: params.windHelm ?? 0, crab: params.windCrab ?? 0, ki: params.windKi ?? 0, thruster: params.thruster ? 1 : 0 });
+  ASTERN_WIND.minKn = params.asternWind ?? 0;
   const sim = simForTask(t);
   const d0 = goalDistance(sim) || 1;
   const rec = new Recorder(sim);

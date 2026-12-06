@@ -299,7 +299,7 @@ export class Pilot {
    * wird die Richtung der Bahn genommen (Ruderverzug ausgleichen).
    * `brakeAtEnd` = vor dem Ende langsamer werden.
    */
-  followPath(path: Vec2[], v: number, preview = 3, brakeAtEnd = true, endSpeed = 0): boolean {
+  followPath(path: Vec2[], v: number, preview = 3, brakeAtEnd = true, endSpeed = 0, astern = false): boolean {
     const segs = path.slice(0, -1).map((a, k) => {
       const b = path[k + 1];
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1e-6;
@@ -330,12 +330,14 @@ export class Pilot {
     }
     const end = path[path.length - 1];
     const toEnd = Math.hypot(end.x - this.pos.x, end.y - this.pos.y);
-    const err = Math.abs(wrapAngle(hdg(t) - this.psi));
+    const err = Math.abs(wrapAngle(hdg(t) + (astern ? Math.PI : 0) - this.psi));
     // langsamer in engen Kurven und kurz vor dem Ende
     let vv = v;
     if (err > 45 * DEG) vv = Math.min(vv, 0.7);
     if (brakeAtEnd && toEnd < 15) vv = Math.min(vv, Math.max(endSpeed, 0.2 + toEnd * 0.06));
-    this.set(this.speedLever(vv), this.trackHelm(t, xte, kappa, false));
+    // rückwärts (Heck voran): langsamer, Ruder wirkt umgekehrt
+    if (astern) vv = Math.min(vv, 0.8);
+    this.set(this.speedLever(astern ? -vv : vv), this.trackHelm(t, xte, astern ? -kappa : kappa, astern));
     const last = segs[segs.length - 1];
     const past = (this.pos.x - end.x) * last.t.x + (this.pos.y - end.y) * last.t.y > 0;
     return toEnd < 1.2 || (!brakeAtEnd && past);

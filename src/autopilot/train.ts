@@ -36,6 +36,10 @@ export const SPACE: Dim[] = [
   { key: 'orient', kind: 'enum', values: ['bow', 'stern'] },
   { key: 'departSpring', kind: 'enum', values: ['fwd', 'aft'] },
   { key: 'springThr', kind: 'num', min: 0.2, max: 0.75 },
+  { key: 'walkOffset', kind: 'num', min: 0, max: 3 },
+  { key: 'driftDist', kind: 'num', min: 3, max: 12 },
+  { key: 'driftTilt', kind: 'num', min: 0, max: 30 },
+  { key: 'driftLead', kind: 'num', min: 2, max: 10 },
 ];
 
 /** kleiner, schneller Zufallsgenerator mit festem Startwert (mulberry32) */
