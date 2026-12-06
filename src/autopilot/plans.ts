@@ -33,6 +33,8 @@ export interface PlanParams {
   straight: number;
   /** Mit Leinen arbeiten (Manöverleinen über die Dalben, Luvleine …) statt nur mit Ruder und Gas */
   lines?: boolean;
+  /** Box vorwärts: mit Fahrt hineingleiten, Leinen im Vorbeifahren, Heckleinen bremsen (statt vorher aufzustoppen) */
+  glide?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -103,7 +105,7 @@ function turnPhase(heading: () => number, note?: string, loose = false): Phase {
 }
 
 /** Der Bahn zum Punkt folgen (Weg aus der Hafenplanung). */
-function travelPhase(target: () => Vec2, cruise: number, note?: string): Phase {
+function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed = 0): Phase {
   let path: Vec2[] | null = null;
   return {
     note,
@@ -113,7 +115,7 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string): Phase {
       const clear = p.y.model.cfg.hull.beam / 2 + 1.2;
       path = g.path(p.pos, target(), clear) ?? g.path(p.pos, target(), clear * 0.7) ?? [p.pos, target()];
     },
-    tick: (p) => p.followPath(path!, cruise),
+    tick: (p) => p.followPath(path!, cruise, 3, true, endSpeed),
   };
 }
 
@@ -352,7 +354,7 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
   // Box steuert der Bahnregler den letzten Versatz bei Fahrt aus. Gerades
   // Stück und Radius so weit verkleinern, bis der Bogen frei von Hindernissen ist.
   // beim Eindrehen schwenkt das Heck nach außen: reichlich Abstand
-  const clear = beam / 2 + 2.2;
+  const clear = beam / 2 + ARC_CLEAR;
   const free = (path: Vec2[]) => path.every((q, k) => k === 0 || grid.lineFree(path[k - 1], q, clear));
   let best: { leadIn: Vec2; path: Vec2[]; e: Vec2 } | null = null;
   for (let straight = prm.straight; straight >= 2 && !best; straight -= 1) {
@@ -424,9 +426,32 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
           },
         },
         // beim letzten Versuch notfalls vor der Box seitlich versetzen statt neu anzulaufen
-        ...enterBox(geo, prm, false, intoBox, false, attempt < tries - 1),
+        ...(prm.glide && !solo(sim) ? [glideIn(sim, berth, o, geo, attempt < tries - 1)] : enterBox(geo, prm, false, intoBox, false, attempt < tries - 1)),
       ];
     };
+    if (prm.glide && !solo(sim)) {
+      const settle = linesPhases(berth, o)[2];
+      // nur die Bugleinen zum Steg dichtholen – die belegten Heckleinen halten gegen
+      const heaveBow: Phase = {
+        note: 'Heckleinen bleiben belegt, Bugleinen zum Steg dichtholen',
+        timeout: 40,
+        tick: (p) => {
+          p.set(0, 0);
+          const bow = p.sim.lines.lines.filter((l) => l.anchor.kind !== 'pile' && !l.slip);
+          if (!p.mem.started) {
+            p.mem.started = 1;
+            for (const l of bow) p.act({ k: 'line', id: l.id, act: 'heave' });
+          }
+          if (p.phaseTime < 2) return false;
+          if (bow.every((l) => isTaut(l) || l.tension > 300) || p.phaseTime > 12) {
+            for (const l of p.sim.lines.lines) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+            return true;
+          }
+          return false;
+        },
+      };
+      return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), heaveBow, ...lateFenders, settle];
+    }
     return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
   }
   if (prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, lateFenders);
@@ -798,6 +823,77 @@ function sternInWithLines(
     linesPhases(berth, o)[2],
   ];
 }
+
+/**
+ * Vorwärts in die Box hineingleiten (aus der Analyse einer eigenen Fahrt):
+ * nach dem Bogen nicht aufstoppen, sondern mit gut 0,5 m/s und Vorhalt zur
+ * Mitte weiter, etwa 1,5 m vor den Dalben auskuppeln und ausgleiten lassen
+ * (bei zu wenig Fahrt kurz Standgas). Die Heckleinen über die Dalben, sobald
+ * das Heck daran vorbei ist, die Bugleinen, sobald der Steg in Wurfweite ist.
+ * Kurz vor der Endlage die Heckleinen belegen – sie bremsen das Boot, ganz
+ * ohne Rückwärtsgang und Radeffekt.
+ */
+function glideIn(_sim: Simulation, berth: Berth, o: Orientation, geo: () => BoxGeo, retry: boolean): Phase {
+  const thrown = new Set<string>();
+  return {
+    note: 'Ohne Aufstoppen weiter: mit Vorhalt zur Mitte, kurz vor den Dalben auskuppeln und hineingleiten',
+    timeout: 120,
+    tick: (p) => {
+      const g = geo();
+      const lat = { x: g.d.y, y: -g.d.x };
+      const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+      const along = dot(rel, g.d);
+      const xte = dot(rel, lat);
+      const gap = -along - p.loa / 2; // Bug bis zur Dalbenreihe
+      const rest = dot({ x: g.final.pos.x - p.pos.x, y: g.final.pos.y - p.pos.y }, g.d);
+      const m = p.mem;
+      // breiteste Stelle (Mitte) erreicht die Dalben noch zu weit seitlich: neu anlaufen
+      if (retry && along > -1.5 && along < 0 && Math.abs(xte) > GLIDE.maxXte) return 'retry';
+      // Kurs mit Vorhalt zur Boxmitte; Standgas zum Steuern, ab kurz vor den Dalben ausgleiten
+      const a = add(g.final.pos, g.d, -30);
+      const v = gap > GLIDE.neutralGap ? GLIDE.speed : 0;
+      p.followLine(a, g.final.pos, Math.max(v, 0.06), gap < 1 ? 0.12 : 0.3);
+      // deutlich zu schnell und noch Platz bis zu den Dalben: einmal kurz rückwärts (ohne Gegenwind bremst nichts)
+      if (gap > 3 && p.u > GLIDE.speed + 0.15) p.set(-0.3, p.y.controls.helm);
+      if (gap <= GLIDE.neutralGap) {
+        // ausgleiten; nur bei zu wenig Fahrt Standgas
+        const helm = p.y.controls.helm;
+        const keep = p.u < GLIDE.minSpeed && rest > 1;
+        // Notbremse: zu schnell kurz vor der Endlage – kurz rückwärts einkuppeln
+        const brake = rest < (p.u * p.u) / 0.3 + 0.2 && p.u > 0.25;
+        p.set(brake ? -0.3 : keep ? IDLE_LEVER_P : 0, helm);
+      }
+      // Leinen im Vorbeifahren
+      const plan = mooringPlan(p.y, p.sim.harbor, berth, o);
+      for (const [cleat, anchorId] of plan) {
+        if (thrown.has(cleat)) continue;
+        const an = p.sim.harbor.anchors.find((x) => x.id === anchorId)!;
+        const isPile = an.kind === 'pile';
+        // Heckleinen erst, wenn das Heck an den Dalben vorbei ist
+        if (isPile && along - p.loa / 2 < 0.5) continue;
+        if (!p.sim.lines.canReach(p.y, cleat, an).ok) continue;
+        thrown.add(cleat);
+        p.act({ k: 'throw', cleat, anchor: anchorId });
+      }
+      // Heckleinen kurz vor der Endlage belegen: sie bremsen das Boot
+      const pileLines = p.sim.lines.lines.filter((l) => l.anchor.kind === 'pile' && !l.slip);
+      if (!m.braked && rest < GLIDE.brakeRest && pileLines.length >= 2) {
+        m.braked = 1;
+        for (const l of pileLines) p.act({ k: 'line', id: l.id, act: 'cleated' });
+      }
+      return thrown.size >= plan.length && p.sim.lines.lines.length >= plan.length && Math.abs(p.u) < 0.06 && rest < 1;
+    },
+  };
+}
+
+/** Abstimmung des Hineingleitens */
+/** Abstand des Bogens zu Hindernissen über die halbe Breite hinaus [m] (das Heck schwenkt aus) */
+export let ARC_CLEAR = 3;
+export function setArcClear(v: number) {
+  ARC_CLEAR = v;
+}
+export const GLIDE = { speed: 0.4, neutralGap: 1.5, minSpeed: 0.2, brakeRest: 0.9, maxXte: 0.35 };
+const IDLE_LEVER_P = 0.11;
 
 /** Abstimmung der Leinensteuerung (Rückwärts mit Manöverleinen) */
 export const LINE_STEER = { kx: -0.4, kh: 0.8, ease: 1, thrust: 0.45, kick: 0.12 };

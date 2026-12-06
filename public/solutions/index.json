@@ -103,9 +103,9 @@
   },
   "ablegen-langkieler-box": {
    "solved": true,
-   "time": 146.71249999994873,
-   "stars": 2,
-   "contacts": 1,
+   "time": 149.7916666666126,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Langkiel)"
@@ -178,26 +178,25 @@
   },
   "box-brise-vorn": {
    "solved": true,
-   "time": 525.4124999997873,
-   "stars": 1,
-   "contacts": 8,
-   "hardContacts": 7,
+   "time": 151.52499999994436,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-eng": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 506.98333333295443,
+   "stars": 2,
+   "contacts": 3,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-flaute": {
    "solved": true,
-   "time": 143.33333333328514,
+   "time": 141.09999999995384,
    "stars": 3,
    "contacts": 0,
    "hardContacts": 0,
@@ -285,7 +284,7 @@
   },
   "einhand-ablegen-box": {
    "solved": true,
-   "time": 172.75833333325838,
+   "time": 172.45833333325865,
    "stars": 3,
    "contacts": 0,
    "hardContacts": 0,
@@ -322,7 +321,7 @@
   },
   "einhand-box-flaute": {
    "solved": true,
-   "time": 292.9999999998157,
+   "time": 291.6999999998169,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -361,7 +360,7 @@
   "einhand-manoeverleinen-box": {
    "solved": false,
    "failure": "Phase 7 (Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest) Zeitlimit",
-   "time": 229.9,
+   "time": 230.2,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -492,9 +491,9 @@
   },
   "seiten-ablegen-einhand": {
    "solved": true,
-   "time": 369.8749999997458,
+   "time": 263.3916666665093,
    "stars": 1,
-   "contacts": 14,
+   "contacts": 12,
    "hardContacts": 3,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -510,9 +509,9 @@
   },
   "seiten-ablegen-g2-bug": {
    "solved": true,
-   "time": 162.78333333326745,
+   "time": 156.8749999999395,
    "stars": 2,
-   "contacts": 2,
+   "contacts": 1,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -537,12 +536,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-g1-vorwaerts": {
-   "solved": false,
-   "failure": "Phase 1 abgebrochen (3 Anläufe, zuletzt: Zurück ins Fahrwasser und neu ausholen)",
-   "time": 504,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 336.84999999977583,
+   "stars": 1,
+   "contacts": 8,
+   "hardContacts": 3,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
