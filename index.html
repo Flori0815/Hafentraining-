@@ -85,6 +85,7 @@
           <button type="button" id="btn-next-task" hidden>Nächste Aufgabe →</button>
           <button type="button" id="btn-solution" hidden>▶ Musterlösung</button>
           <button type="button" id="btn-ghost" hidden>👻 Nachfahren</button>
+          <button type="button" id="btn-runs" title="Eigene Fahrten (automatisch aufgezeichnet) als JSON herunterladen – damit lassen sich die Musterlösungen verbessern" disabled>⬇ Meine Fahrten</button>
         </div>
         <p id="solution-state" class="sol-state" hidden></p>
         <p id="best" class="best"></p>
@@ -155,6 +156,7 @@
         <div class="tasks-top">
           <h2>Aufgaben</h2>
           <span id="task-progress" class="task-progress"></span>
+          <button type="button" id="btn-runs-dlg" title="Eigene Fahrten (automatisch aufgezeichnet) als JSON herunterladen" disabled>⬇ Meine Fahrten</button>
         </div>
         <div id="task-filter" class="task-filter"></div>
         <div id="task-list" class="task-list"></div>
@@ -210,7 +212,7 @@
             <h3>Aufgaben</h3>
             <p>Unter „📋 Aufgaben“ warten 60 Aufgaben (je 30 Anlegen und Ablegen) von ●○○○○ Einsteiger bis ●●●●● Experte – die Checkliste im Panel zeigt, was noch fehlt – bei Wind, Strömung, rückwärts, längsseits, mit Langkieler. „Freies Training“ lässt Szenario und Bedingungen frei wählen.</p>
             <h3>Musterlösung</h3>
-            <p>„▶ Musterlösung“ führt das Manöver mit Erklärungen vor – mit <kbd>Enter</kbd> oder einer Steuertaste übernimmst du jederzeit selbst. „👻 Nachfahren“: du fährst, ein gelbes Geisterboot zeigt die Lösung. Läufe mit Hilfe zählen nicht als Bestleistung.</p>
+            <p>„▶ Musterlösung“ führt das Manöver mit Erklärungen vor – mit <kbd>Enter</kbd> oder einer Steuertaste übernimmst du jederzeit selbst. „👻 Nachfahren“: du fährst, ein gelbes Geisterboot zeigt die Lösung. Läufe mit Hilfe zählen nicht als Bestleistung. Deine eigenen Fahrten werden aufgezeichnet – „⬇ Meine Fahrten“ lädt sie herunter, damit lassen sich die Musterlösungen verbessern.</p>
             <h3>Ziel</h3>
             <p>Den grün markierten Liegeplatz ansteuern und festmachen. <b>Box:</b> je zwei Leinen an Dalben und Stegklampen. <b>Längsseits:</b> Vorleine, Achterleine, Vorspring und Achterspring. Alle Leinen belegt und stramm (dichtholen!), Maschine in Neutral, Boot 5 s ruhig in der Markierung. Szenario und Liegeplatz unter „Bedingungen“.</p>
             <p>Wertung: ★★★ ohne Kontakt, ★★ mit leichter Berührung, ★ mit hartem Kontakt. Ohne Abzug bleiben Kontakte über einen Fender bis 0,6 kn und Rumpfkontakte mit einer Dalbe bis 0,3 kn; ein Rumpf an Steg oder Boot zählt schon ab 0,1 kn. Die Bestleistung je Liegeplatz wird im Browser gespeichert.</p>

@@ -53,3 +53,12 @@ describe('Geisterboot', () => {
     expect(ghostPose(rec, 999)!.y).toBe(10);
   });
 });
+
+describe('Eigene Fahrten', () => {
+  const run = (stars: number, hardContacts: number, contacts: number, time: number) => ({ result: { stars, hardContacts, contacts, time } }) as unknown as Recording;
+  it('ordnet nach Sternen, harten und leichten Kontakten, dann Zeit', async () => {
+    const { runRank } = await import('./myRuns');
+    const list = [run(2, 0, 1, 90), run(3, 0, 0, 150), run(3, 0, 0, 120), run(1, 1, 1, 60)].sort(runRank);
+    expect(list.map((r) => [r.result!.stars, r.result!.time])).toEqual([[3, 120], [3, 150], [2, 90], [1, 60]]);
+  });
+});

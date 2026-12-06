@@ -6,17 +6,6 @@ import { BALL_FENDER, nearestHullPoint, type FenderSide } from './physics/fender
 import { CREW_MODE_LABEL, type CrewMode } from './sim/crew';
 import {
   cleatName,
-  orderBall,
-  orderBallRemove,
-  orderFenders,
-  orderLeadAft,
-  orderLine,
-  orderPrepare,
-  orderPrepareSlip,
-  orderPreparedLeadAft,
-  orderSlip,
-  orderThrow,
-  orderUnprepare,
   prepBlocked,
 } from './sim/orders';
 import { IDLE_LEVER, NEUTRAL_ZONE } from './physics/yacht';
@@ -29,7 +18,8 @@ import { findTask, nextTask } from './tasks/catalog';
 import { DIFFICULTY_LABEL, taskEnv, type TaskDef } from './tasks/types';
 import { TasksDialog, difficultyDots, starsText } from './ui/tasksDialog';
 import { YachtEditor } from './ui/yachtEditor';
-import { Replayer, type Recording } from './sim/recording';
+import { Recorder, Replayer, type Recording } from './sim/recording';
+import { downloadRuns, loadRuns, saveRun } from './solutions/myRuns';
 import { ghostPose, ghostTrack, loadSolution, loadSolutionIndex, solutionGrade, type SolutionIndex } from './solutions/library';
 
 // ---------------------------------------------------------------------------
@@ -221,7 +211,7 @@ window.addEventListener('keydown', (e) => {
       setSlipMode(!ia.slipMode);
       break;
     case 'z':
-      sim.crew.returnToHelm();
+      sim.act({ k: 'helm' });
       break;
     case 'u':
       toggleFenders('p');
@@ -389,7 +379,7 @@ function handleClick(s: Vec2): void {
     const w = renderer.toWorld(s);
     const st = sim.yacht.state;
     const body = worldToBody({ x: w.x - st.pos.x, y: w.y - st.pos.y }, st.psi);
-    const err = orderBall(sim, body);
+    const err = sim.act({ k: 'ball', x: body.x, y: body.y });
     if (err) flash(err, w);
     else setPlacingBall(false);
     return;
@@ -425,7 +415,7 @@ function handleClick(s: Vec2): void {
       return;
     }
     // vorbereitete Leine an der Klampe: nur noch werfen (Manöverleine samt Holepart)
-    const err = orderThrow(sim, ia.selectedCleat, p.anchor);
+    const err = sim.act({ k: 'throw', cleat: ia.selectedCleat, anchor: p.anchor.id });
     if (err) flash(err, p.anchor.pos);
     else {
       ia.selectedCleat = null;
@@ -458,7 +448,7 @@ function setPrepMode(mode: 'line' | 'slip' | null): void {
 function prepClick(cleat: string): void {
   const at = sim.yacht.cleatWorld(cleat) ?? sim.yacht.state.pos;
   if (ia.prepMode === 'line') {
-    const err = orderPrepare(sim, cleat);
+    const err = sim.act({ k: 'prep', cleat });
     if (err) flash(err, at);
     return;
   }
@@ -470,7 +460,7 @@ function prepClick(cleat: string): void {
     ia.prepFrom = cleat;
     return;
   }
-  const err = orderPrepareSlip(sim, ia.prepFrom, cleat);
+  const err = sim.act({ k: 'prepSlip', fixed: ia.prepFrom, work: cleat });
   if (err) {
     flash(err, at);
     return;
@@ -485,9 +475,9 @@ $('prepared').addEventListener('click', (e) => {
   if (!b) return;
   const id = Number(b.dataset.prep);
   if (b.dataset.act === 'aft') {
-    const err = orderPreparedLeadAft(sim, id);
+    const err = sim.act({ k: 'prepAft', id });
     if (err) flash(err, sim.yacht.state.pos);
-  } else orderUnprepare(sim, id);
+  } else sim.act({ k: 'unprep', id });
   preparedSignature = '';
 });
 
@@ -521,7 +511,7 @@ function setSlipMode(on: boolean): void {
 /** Manöverleine fertig ausbringen: Holepart auf die zweite Klampe. */
 function completeSlip(workCleat: string): void {
   const from = ia.slipFrom!;
-  const err = orderSlip(sim, from.cleat, from.anchor, workCleat);
+  const err = sim.act({ k: 'slip', fixed: from.cleat, anchor: from.anchor.id, work: workCleat });
   if (err) {
     flash(err, from.anchor.pos);
     return;
@@ -533,7 +523,7 @@ function completeSlip(workCleat: string): void {
 // Fender
 // ---------------------------------------------------------------------------
 function toggleFenders(side: FenderSide): void {
-  orderFenders(sim, side);
+  sim.act({ k: 'fenders', side });
 }
 
 function setPlacingBall(on: boolean): void {
@@ -557,7 +547,7 @@ function ballPreviewAt(s: Vec2): Vec2 | null {
 $('btn-fender-p').addEventListener('click', () => toggleFenders('p'));
 $('btn-fender-s').addEventListener('click', () => toggleFenders('s'));
 $('btn-fender-ball').addEventListener('click', () => setPlacingBall(!ia.placingBall));
-$('btn-fender-ball-off').addEventListener('click', () => orderBallRemove(sim));
+$('btn-fender-ball-off').addEventListener('click', () => sim.act({ k: 'ballOff' }));
 
 function renderFenders(): void {
   const state = (side: FenderSide) => {
@@ -585,10 +575,10 @@ type LineAct = LineMode | 'release' | 'aft' | 'noaft';
 
 function lineAction(id: number, act: LineAct): void {
   if (act === 'aft' || act === 'noaft') {
-    const err = orderLeadAft(sim, id, act === 'aft');
+    const err = sim.act({ k: 'aft', id, on: act === 'aft' });
     const l = sim.lines.lines.find((x) => x.id === id);
     if (err && l) flash(err, sim.yacht.cleatWorld(l.cleatId) ?? sim.yacht.state.pos);
-  } else orderLine(sim, id, act);
+  } else sim.act({ k: 'line', id, act });
   linesSignature = '';
 }
 
@@ -640,7 +630,7 @@ $('btn-crew').addEventListener('click', () => {
   save('crew', { mode: sim.crewMode });
   restart();
 });
-$('btn-helm-return').addEventListener('click', () => sim.crew.returnToHelm());
+$('btn-helm-return').addEventListener('click', () => sim.act({ k: 'helm' }));
 
 function renderCrew(): void {
   const c = sim.crew;
@@ -721,6 +711,7 @@ function resetUi(): void {
   setFollow(true);
   linesSignature = '';
   bestSignature = '';
+  armRecorder();
 }
 
 // ---------------------------------------------------------------------------
@@ -793,10 +784,19 @@ async function startAssist(mode: Assist['mode']): Promise<void> {
 }
 
 /** Nach (Neu-)Start: Wiedergabe einhängen. */
+/**
+ * Eigene Fahrt aufzeichnen (nur Aufgaben). Während einer Vorführung nicht:
+ * Deren Aktionen laufen am Rekorder vorbei, die Fahrt wäre nicht vollständig.
+ */
+function armRecorder(): void {
+  sim.recorder = activeTask ? new Recorder(sim) : null;
+}
+
 function armAssist(): void {
   if (!assist) return;
   assisted = true;
   sim.replayer = null;
+  if (assist.mode === 'play') sim.recorder = null;
   $('pb-note').textContent = '';
   if (assist.mode === 'play') {
     const r = new Replayer(assist.rec, true);
@@ -862,6 +862,21 @@ function renderAssist(): void {
     $('btn-takeover').hidden = assist.mode !== 'play';
   }
 }
+
+async function updateRunsButton(): Promise<void> {
+  const n = (await loadRuns()).length;
+  for (const id of ['btn-runs', 'btn-runs-dlg']) {
+    const b = $<HTMLButtonElement>(id);
+    b.textContent = `⬇ Meine Fahrten (${n})`;
+    b.disabled = n === 0;
+  }
+}
+for (const id of ['btn-runs', 'btn-runs-dlg'])
+  $(id).addEventListener('click', async () => {
+    const n = await downloadRuns();
+    sim.addLog(`${n} eigene Fahrt${n === 1 ? '' : 'en'} heruntergeladen`, 'info');
+  });
+updateRunsButton();
 
 $('btn-solution').addEventListener('click', () => startAssist('play'));
 $('btn-ghost').addEventListener('click', () => startAssist('ghost'));
@@ -1211,6 +1226,17 @@ function renderPanel(): void {
   if (s.completed && !bannerShown) {
     bannerShown = true;
     const newBest = s.result && !assisted ? addResult(s.result) : false;
+    // eigene Fahrt speichern (zum Herunterladen und für bessere Musterlösungen)
+    if (sim.recorder && s.result) {
+      const rec: Recording = { ...sim.recorder.finish(sim), source: 'user', recordedAt: new Date().toISOString(), ...(assist?.mode === 'ghost' ? { ghost: true } : {}) };
+      sim.recorder = null;
+      saveRun(rec)
+        .then(() => {
+          sim.addLog('Fahrt aufgezeichnet – „⬇ Meine Fahrten“ lädt alle herunter', 'info');
+          updateRunsButton();
+        })
+        .catch(() => sim.addLog('Fahrt konnte nicht gespeichert werden (Browser-Speicher)', 'warn'));
+    }
     const b = $('banner');
     b.textContent = '⚓ ' + s.message + (newBest ? ' · Neue Bestleistung!' : assisted ? ' · mit Musterlösung (nicht gewertet)' : '');
     const next = activeTask && nextTask(activeTask.id);

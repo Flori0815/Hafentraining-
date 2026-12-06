@@ -298,6 +298,21 @@ Leinen-Techniken; die beste gewinnt). Gelingt keine Variante, wird der Versuch
 gespeichert, der am weitesten kam. Ergebnis:
 `public/solutions/<id>.json` und die Übersicht `index.json`.
 
+**Eigene Fahrten verbessern die Musterlösungen:** Jede selbst gefahrene Aufgabe
+wird automatisch aufgezeichnet (Hebel, Ruder, Bugstrahl, Leinenregler, alle
+Aktionen an Deck, Bahn alle 0,5 s) und im Browser gespeichert – je Aufgabe die
+beste und die letzten Fahrten. „⬇ Meine Fahrten“ (Panel und Aufgaben-Dialog)
+lädt alle als JSON herunter. Übernehmen:
+
+```bash
+npm run solutions -- --import hafentraining-fahrten-JJJJ-MM-TT.json
+```
+
+Jede Fahrt wird mit der aktuellen Physik abgespielt; geht sie auf und ist sie
+besser als die bisherige Lösung (mehr Sterne, weniger Kontakte, schneller),
+wird sie zur Musterlösung. Spätere Läufe des Generators ersetzen sie nur durch
+eine bessere Fahrt des Autopiloten.
+
 **Nach einer Änderung an der Physik** schlägt `npm test` fehl
 (`src/solutions/solutions.test.ts` spielt jede Lösung ohne Nachführen ab und
 vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lassen.
