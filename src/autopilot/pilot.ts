@@ -4,7 +4,7 @@
  * Kommentar tragen, der in der Musterlösung angezeigt wird.
  */
 import { IDLE_LEVER, NEUTRAL_ZONE } from '../physics/yacht';
-import { bodyToWorld, clamp, wrapAngle, type Vec2 } from '../physics/vec';
+import { bodyToWorld, clamp, worldToBody, wrapAngle, type Vec2 } from '../physics/vec';
 import type { Action } from '../sim/actions';
 import type { Simulation } from '../sim/simulation';
 
@@ -22,6 +22,14 @@ export const GEAR_MIN_S = 2.5;
 const KAPPA_HELM = 6;
 /** Bahnregler: Gewicht Querversatz, Quergeschwindigkeit, Weichheit bei kleiner Fahrt */
 export const TRACK = { kx: 0.3, kv: 1, soft: 0.8 };
+/**
+ * Windbewusstsein (je Fahrt aus den Plan-Parametern gesetzt, vom Training abgestimmt):
+ * - helm: Ruder-Vorsteuerung gegen das Abfallen des Bugs (je 10 kn Querwind, bei wenig Fahrt stärker)
+ * - crab: Vorhaltewinkel gegen die Abdrift (Anteil der geschätzten Abdrift)
+ * - ki: lernender Anteil – gleicht bleibenden Versatz zur Bahn während der Fahrt aus
+ * - thruster: Bugstrahlruder (falls vorhanden) hält den Kurs bei wenig Fahrt
+ */
+export const WIND = { helm: 0, crab: 0, ki: 0, thruster: 0 };
 
 export class Pilot {
   readonly sim: Simulation;
@@ -73,6 +81,8 @@ export class Pilot {
    */
   commit(): void {
     const c = this.sim.yacht.controls;
+    if (!this.thrusterSet) c.thruster = 0;
+    this.thrusterSet = false;
     const want = c.throttle > NEUTRAL_ZONE ? 1 : c.throttle < -NEUTRAL_ZONE ? -1 : 0;
     const now = this.sim.time;
     if (want === this.gearDir) {
@@ -134,7 +144,8 @@ export class Pilot {
   helmFor(h: number, astern = false): number {
     const err = wrapAngle(h - this.psi);
     const cmd = 2.2 * err - 2.5 * this.r;
-    return clamp(astern ? -cmd : cmd, -1, 1);
+    this.windThruster(err);
+    return clamp((astern ? -cmd : cmd) + this.windHelm(astern), -1, 1);
   }
 
   /** Kurs h halten bei Fahrt v. */
@@ -149,6 +160,7 @@ export class Pilot {
    */
   turnOnSpot(h: number): boolean {
     const err = wrapAngle(h - this.psi);
+    this.windThruster(Math.abs(err) > 5 * DEG ? err : 0);
     const dir = Math.sign(err) || 1;
     const rr = this.r;
     if (Math.abs(err) < 5 * DEG && Math.abs(rr) < 2.5 * DEG) {
@@ -202,19 +214,62 @@ export class Pilot {
    * Krümmung `kappa` (+ = Rechtskurve) als Soll-Drehrate. `astern`: Das Boot
    * fährt rückwärts entlang der Bahn, das Heck voran.
    */
+  /** aufsummierter Versatz zur Bahn (lernender Anteil gegen Wind und Strom) */
+  private xteInt = 0;
+
+  /** Wind am Boot: Luftbewegung im Body-System [m/s] (y > 0: Luft strömt nach Stb, Wind kommt von Bb). */
+  windBody(): Vec2 {
+    const w = this.sim.env.windAt(this.pos);
+    return worldToBody(w, this.psi);
+  }
+
+  /**
+   * Ruder-Vorsteuerung gegen das Abfallen: Der Wind drückt den Bug nach Lee.
+   * Wind von Bb (Luft nach Stb) dreht den Bug nach Stb – dagegen Ruder nach Bb.
+   * Bei wenig Fahrt stärker (der Bug fällt schneller ab, das Ruder wirkt schwächer).
+   */
+  windHelm(astern = false): number {
+    if (!WIND.helm) return 0;
+    const wb = this.windBody();
+    const b = (-WIND.helm * wb.y) / 5 / (1 + Math.abs(this.u));
+    return clamp(astern ? -b : b, -0.6, 0.6);
+  }
+
+  /** Bugstrahl, um den Kurs bei wenig Fahrt gegen den Wind zu halten (falls vorhanden). */
+  windThruster(headingErr: number): void {
+    const c = this.sim.yacht.controls;
+    if (!WIND.thruster || !this.sim.yachtConfig.bowThruster.enabled) return;
+    c.thruster = Math.abs(this.u) < 0.6 && Math.abs(headingErr) > 0.08 ? Math.sign(headingErr) : 0;
+    this.thrusterSet = true;
+  }
+
+  /** wurde der Bugstrahl in diesem Entscheidungsschritt gesetzt? sonst aus */
+  private thrusterSet = false;
+
   private trackHelm(t: Vec2, xte: number, kappa: number, astern: boolean, maxCorr = 0.45): number {
     const speed = Math.abs(this.u);
     // Quergeschwindigkeit zur Bahn (+ = nach rechts weg) dämpft das Einschwenken
     const st = this.y.state;
     const vel = bodyToWorld({ x: st.u, y: st.v }, st.psi);
     const vlat = vel.x * t.y - vel.y * t.x;
-    const corr = (TRACK.kx * xte + TRACK.kv * vlat) / (speed + TRACK.soft);
-    const travel = hdg(t) - clamp(Math.atan(corr), -maxCorr, maxCorr);
+    // lernender Anteil: bleibender Versatz (Wind, Strom) wird aufsummiert, langsam vergessen
+    const dt = 1 / PILOT_HZ;
+    this.xteInt = clamp(this.xteInt * (1 - 0.02 * dt) + xte * dt, -20, 20);
+    const corr = (TRACK.kx * xte + TRACK.kv * vlat + WIND.ki * this.xteInt) / (speed + TRACK.soft);
+    // Vorhalt gegen die Abdrift: Querwind zur Bahn (+ = Luft strömt nach rechts) versetzt nach rechts
+    let crab = 0;
+    if (WIND.crab) {
+      const w = this.sim.env.windAt(this.pos);
+      const wl = w.x * t.y - w.y * t.x;
+      crab = WIND.crab * Math.atan2(0.045 * wl, speed + 0.2);
+    }
+    const travel = hdg(t) - clamp(Math.atan(corr) + crab, -maxCorr - Math.abs(crab), maxCorr + Math.abs(crab));
     const h = astern ? travel + Math.PI : travel;
     const err = wrapAngle(h - this.psi);
-    // Vorsteuerung: Ruderlage für die Krümmung (Ruder ≈ proportional zur Bahnkrümmung)
+    this.windThruster(err);
+    // Vorsteuerung: Ruderlage für die Krümmung (Ruder ≈ proportional zur Bahnkrümmung) und gegen den Wind
     const cmd = 2.2 * err - 2.5 * (this.r - kappa * speed) + KAPPA_HELM * kappa;
-    return clamp(astern ? -cmd : cmd, -1, 1);
+    return clamp((astern ? -cmd : cmd) + this.windHelm(astern), -1, 1);
   }
 
   /**

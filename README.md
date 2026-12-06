@@ -325,6 +325,19 @@ und was daraus für den Autopiloten folgt, steht in `docs/analysen/`; die
 Strategie fließt als Plan-Variante in den Autopiloten ein (z. B. „hineingleiten“
 aus `docs/analysen/2026-12-06-box-brise-vorn.md`).
 
+**Training statt fester Einstellungen:** `npm run solutions` trainiert den
+Autopiloten je Aufgabe (`src/autopilot/train.ts`): erst die bekannten
+Strategien, dann abwechselnd zufällig neue Einstellungen (erkunden) und
+Abwandlungen der bisher besten (verfeinern), mehrere Aufgaben parallel
+(`--budget N` Fahrten je Aufgabe, `--jobs J` Prozesse). Variiert werden Fahrt,
+Bogen, Anlauf, die Strategien (hineingleiten, Manöverleinen, Mittelleine
+eindampfen, Bug/Heck voran) und das **Windbewusstsein**: Ruder-Vorsteuerung
+gegen das Abfallen des Bugs (stärker bei wenig Fahrt), Vorhalt gegen die
+Abdrift, ein lernender Anteil gegen bleibenden Versatz, Anfahrt nach Luv
+versetzt, Bugstrahlruder. Die Belohnung zählt Sterne, Kontakte und Zeit, bei
+Fehlversuchen den Fortschritt zum Ziel. `docs/training/letztes-training.md`
+zeigt, welche Strategie und Windeinstellungen je Aufgabe gewonnen haben.
+
 **Nach einer Änderung an der Physik** schlägt `npm test` fehl
 (`src/solutions/solutions.test.ts` spielt jede Lösung ohne Nachführen ab und
 vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lassen.

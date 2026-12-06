@@ -45,6 +45,8 @@ export interface Recording {
   recordedAt?: string;
   /** eigene Fahrt mit Geisterboot als Hilfe */
   ghost?: boolean;
+  /** Autopilot: mit welchen Plan-Parametern gefahren (zum Nachvollziehen des Trainings) */
+  plan?: Record<string, unknown>;
 }
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;

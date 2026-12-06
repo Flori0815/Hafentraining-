@@ -14,7 +14,7 @@ import { Recorder, Replayer, physicsId, type Recording } from '../sim/recording'
 import { Simulation } from '../sim/simulation';
 import { taskEnv, type TaskDef } from '../tasks/types';
 import { DEFAULT_PARAMS, departPlan, moorPlan, type PlanParams } from './plans';
-import { runPhases } from './pilot';
+import { runPhases, WIND } from './pilot';
 
 /** Yacht, mit der eine Musterlösung gefahren wird: Vorlage der Aufgabe, sonst die 36-Fuß-Referenz. */
 export function solutionYacht(t: TaskDef): YachtConfig {
@@ -53,12 +53,31 @@ export interface Attempt {
   time: number;
   contacts: number;
   hardContacts: number;
+  /** Fortschritt Richtung Ziel 0 … 1 (Abstand zur Endlage bzw. Zielzone, verglichen mit dem Start) */
+  progress: number;
   recording?: Recording;
+}
+
+/** Abstand zum Ziel: Endlage im Liegeplatz bzw. Mitte der Zielzone. */
+function goalDistance(sim: Simulation): number {
+  const p = sim.yacht.state.pos;
+  const zone = sim.goalZone;
+  if (zone) {
+    const c = zone.reduce((a, q) => ({ x: a.x + q.x / zone.length, y: a.y + q.y / zone.length }), { x: 0, y: 0 });
+    return Math.hypot(c.x - p.x, c.y - p.y);
+  }
+  const b = sim.targetBerth;
+  if (!b) return 0;
+  const c = b.poly.reduce((a, q) => ({ x: a.x + q.x / b.poly.length, y: a.y + q.y / b.poly.length }), { x: 0, y: 0 });
+  return Math.hypot(c.x - p.x, c.y - p.y);
 }
 
 /** Eine Fahrt mit festen Parametern. */
 export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void): Attempt {
+  // Windbewusstsein für diese Fahrt
+  Object.assign(WIND, { helm: params.windHelm ?? 0, crab: params.windCrab ?? 0, ki: params.windKi ?? 0, thruster: params.thruster ? 1 : 0 });
   const sim = simForTask(t);
+  const d0 = goalDistance(sim) || 1;
   const rec = new Recorder(sim);
   sim.recorder = rec;
   const phases = t.goal.kind === 'depart' ? departPlan(sim, params) : moorPlan(sim, params);
@@ -71,7 +90,8 @@ export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) =>
     time: r.time,
     contacts: sim.status.contacts,
     hardContacts: sim.status.hardContacts,
-    recording: r.ok ? rec.finish(sim) : { ...rec.finish(sim), failure: r.reason },
+    progress: r.ok ? 1 : Math.max(0, Math.min(1, 1 - goalDistance(sim) / d0)),
+    recording: { ...rec.finish(sim), source: 'autopilot', plan: { ...params }, ...(r.ok ? {} : { failure: r.reason }) },
     ...(res ? { contacts: res.contacts, hardContacts: res.hardContacts } : {}),
   };
 }

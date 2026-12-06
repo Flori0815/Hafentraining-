@@ -1,0 +1,21 @@
+// Ein Trainingslauf für eine Aufgabe (wird von generate-solutions.ts parallel gestartet).
+// vite-node scripts/train-worker.ts <aufgaben-id> <budget> <ausgabedatei>
+import { writeFileSync } from 'node:fs';
+import { TASKS } from '../src/tasks/catalog';
+import { train } from '../src/autopilot/train';
+
+const [id, budget, out] = process.argv.slice(2);
+const t = TASKS.find((x) => x.id === id);
+if (!t) throw new Error(`Aufgabe ${id} unbekannt`);
+const t0 = Date.now();
+const r = train(t, Number(budget));
+writeFileSync(
+  out,
+  JSON.stringify({
+    id,
+    ms: Date.now() - t0,
+    best: r.best?.recording ?? null,
+    bestFailure: r.bestFailure?.recording ?? null,
+    tries: r.tries,
+  }),
+);
