@@ -51,6 +51,17 @@ export interface PlanParams {
   departSpring?: 'fwd' | 'aft';
   /** Hebel beim Eindampfen in eine Spring (Ablegen) */
   springThr?: number;
+  /** Rückwärts in die Box: Anfahrt so viele Meter gegen die Zugrichtung des Radeffekts versetzt */
+  walkOffset?: number;
+  /** im Fahrwasser Heck voran fahren, wenn der Weg gegen viel Wind (ab so viel kn) führt; 0 = nie */
+  asternWind?: number;
+  /** Box vorwärts bei Seitenwind: in Luv vor der Box aufstoppen und sich seitlich vom Wind davor versetzen lassen */
+  drift?: boolean;
+  /** dabei: so viele Meter nach Luv und Bug so viel Grad in den Wind */
+  driftDist?: number;
+  driftTilt?: number;
+  /** so viele Sekunden Abdrift vorausrechnen, bevor es hinein geht */
+  driftLead?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -107,7 +118,8 @@ function stopPhase(note?: string): Phase {
     timeout: 25,
     tick: (p) => {
       p.set(p.speedLever(0), 0);
-      return Math.abs(p.u) < 0.12 && Math.abs(p.y.state.v) < 0.3 && p.phaseTime > 0.5;
+      // bei viel Wind treibt das Boot seitlich – dann zählt nur die Fahrt voraus/zurück
+      return Math.abs(p.u) < 0.12 && (Math.abs(p.y.state.v) < 0.3 || p.phaseTime > 8) && p.phaseTime > 0.5;
     },
   };
 }
@@ -135,6 +147,7 @@ function turnPhase(heading: () => number, note?: string, loose = false): Phase {
 /** Der Bahn zum Punkt folgen (Weg aus der Hafenplanung). */
 function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed = 0): Phase {
   let path: Vec2[] | null = null;
+  let astern = false;
   return {
     note,
     timeout: 240,
@@ -142,10 +155,35 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed
       const g = gridFor(p.sim.harbor);
       const clear = p.y.model.cfg.hull.beam / 2 + 1.2;
       path = g.path(p.pos, target(), clear) ?? g.path(p.pos, target(), clear * 0.7) ?? [p.pos, target()];
+      // Heck voran gegen viel Wind: rückwärts ist der Kurs stabil, der Bug fällt nicht ab
+      const env = p.sim.env.settings;
+      const lim = ASTERN_WIND.minKn;
+      astern = false;
+      if (lim > 0 && env.windSpeedKn >= lim && path.length > 1) {
+        const a = path[0];
+        const b = path[path.length - 1];
+        const dir = hdg({ x: b.x - a.x, y: b.y - a.y });
+        const upwind = Math.abs(wrapAngle(dir - (env.windFromDeg * Math.PI) / 180)) < 1.1;
+        astern = upwind && Math.hypot(b.x - a.x, b.y - a.y) > 8;
+        if (astern) p.note('Gegen den Wind Heck voran: rückwärts ist der Kurs stabil, der Bug fällt nicht ab');
+      }
+      p.mem.turned = astern ? 0 : 1;
     },
-    tick: (p) => p.followPath(path!, cruise, 3, true, endSpeed),
+    tick: (p) => {
+      if (astern && !p.mem.turned) {
+        // erst das Heck in Fahrtrichtung drehen
+        const t = path!.length > 1 ? path![1] : path![0];
+        const h = hdg({ x: t.x - p.pos.x, y: t.y - p.pos.y }) + Math.PI;
+        if (p.turnOnSpot(h) || (p.phaseTime > 40 && Math.abs(wrapAngle(h - p.psi)) < 0.6)) p.mem.turned = 1;
+        return false;
+      }
+      return p.followPath(path!, cruise, 3, true, endSpeed, astern);
+    },
   };
 }
+
+/** Heck voran im Fahrwasser ab so viel Wind (je Fahrt aus den Plan-Parametern gesetzt; 0 = aus) */
+export const ASTERN_WIND = { minKn: 0 };
 
 /**
  * Leinen nach dem Plan des Liegeplatzes werfen, dichtholen und belegen.
@@ -290,7 +328,13 @@ function boxGeo(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams):
   while (w < 40 && g.clearanceAt(add(mouth, d, -(w + 0.5))) > 0.6) w += 0.5;
   const lateral = { x: d.y, y: -d.x }; // rechts der Einfahrtsrichtung (zum Steg blickend)
   const stageDist = Math.max(3, Math.min(w * prm.stage, sim.yacht.model.cfg.hull.loa));
-  const stage = add(add(mouth, d, -stageDist), lateral, sideOffset(sim, lateral, prm));
+  let stage = add(add(mouth, d, -stageDist), lateral, sideOffset(sim, lateral, prm));
+  // Radeffekt: rückwärts zieht das Heck nach Bb (rechtsdrehender Propeller) – Anfahrt nach Stb versetzt
+  if (o === 'sternToPier' && prm.walkOffset) {
+    const stb = bodyToWorld({ x: 0, y: 1 }, hdg(d) + Math.PI);
+    const sign = sim.yachtConfig.engine.propRotation === 'left' ? -1 : 1;
+    stage = add(stage, stb, sign * prm.walkOffset);
+  }
   return { d, w, mouth, stage, final: mooredPose(sim.yacht, berth, o) };
 }
 
@@ -347,8 +391,28 @@ export function moorPlan(sim: Simulation, prm: PlanParams): Phase[] {
     phases.push(fenderPhase(sim, sides, note, prm.cruise * 0.6));
   }
   if (solo(sim)) {
-    const cleats = berth.kind === 'box' ? ['stern-p', 'stern-s', 'bow-p', 'bow-s'] : [`bow-${pierSide(o)}`, `mid-${pierSide(o)}`, `stern-${pierSide(o)}`];
+    const bowLines = berth.kind === 'box' && o === 'bowToPier' && prm.lines;
+    const cleats =
+      berth.kind === 'box'
+        ? bowLines
+          ? ['mid-p', 'mid-s', 'bow-p', 'bow-s']
+          : ['stern-p', 'stern-s', 'bow-p', 'bow-s']
+        : [`bow-${pierSide(o)}`, `mid-${pierSide(o)}`, `stern-${pierSide(o)}`];
     phases.push(...prepPhases(cleats));
+    // Einhand mit Achterleinen ins Cockpit: die Leinen an den Mittelklampen über die Klampe nach achtern auf die Winschen
+    if (bowLines)
+      phases.push({
+        note: 'Die Leinen an den Mittelklampen über die Klampe nach achtern auf die Winschen führen',
+        timeout: 60,
+        tick: (p) => {
+          p.set(0, 0);
+          if (!p.mem.sent) {
+            p.mem.sent = 1;
+            for (const pr of p.sim.lines.prepared.filter((x) => x.cleatId.startsWith('mid-'))) p.act({ k: 'prepAft', id: pr.id });
+          }
+          return !p.sim.crew.busy && p.sim.crew.atHelm;
+        },
+      });
   }
   const lateFenders = late ? [fenderPhase(sim, sides, 'Enge Box: Fender erst jetzt raus – zwischen den Dalben wären sie hängen geblieben', null)] : [];
   return berth.kind === 'box' ? [...phases, ...moorBox(sim, berth, o, prm, lateFenders)] : [...phases, ...moorAlongside(sim, berth, o, prm)];
@@ -455,30 +519,21 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
           },
         },
         // beim letzten Versuch notfalls vor der Box seitlich versetzen statt neu anzulaufen
-        ...(prm.glide && !solo(sim) ? [glideIn(sim, berth, o, geo, attempt < tries - 1)] : enterBox(geo, prm, false, intoBox, false, attempt < tries - 1)),
+        ...(prm.lines
+          ? [bowInWithLines(sim, berth, o, geo, intoBox)]
+          : prm.glide && !solo(sim)
+            ? [glideIn(sim, berth, o, geo, attempt < tries - 1)]
+            : enterBox(geo, prm, false, intoBox, false, attempt < tries - 1)),
       ];
     };
+    if (prm.drift)
+      return solo(sim)
+        ? [...driftPhases(sim, berth, o, prm, geo, intoBox), ...lateFenders, ...linesPhases(berth, o)]
+        : [...driftPhases(sim, berth, o, prm, geo, intoBox), heaveBowPhase(), ...lateFenders, linesPhases(berth, o)[2]];
+    if (prm.lines) return [retryLoop(approachRun, 1, ''), heaveBowPhase(), ...lateFenders, linesPhases(berth, o)[2]];
     if (prm.glide && !solo(sim)) {
       const settle = linesPhases(berth, o)[2];
-      // nur die Bugleinen zum Steg dichtholen – die belegten Heckleinen halten gegen
-      const heaveBow: Phase = {
-        note: 'Heckleinen bleiben belegt, Bugleinen zum Steg dichtholen',
-        timeout: 40,
-        tick: (p) => {
-          p.set(0, 0);
-          const bow = p.sim.lines.lines.filter((l) => l.anchor.kind !== 'pile' && !l.slip);
-          if (!p.mem.started) {
-            p.mem.started = 1;
-            for (const l of bow) p.act({ k: 'line', id: l.id, act: 'heave' });
-          }
-          if (p.phaseTime < 2) return false;
-          if (bow.every((l) => isTaut(l) || l.tension > 300) || p.phaseTime > 12) {
-            for (const l of p.sim.lines.lines) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
-            return true;
-          }
-          return false;
-        },
-      };
+      const heaveBow = heaveBowPhase();
       return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), heaveBow, ...lateFenders, settle];
     }
     return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
@@ -1081,6 +1136,134 @@ function departAftSpring(
 
 /** Abstimmung: Eindampfen in die Mittelleine (Hebel, Ruder vom Steg weg, Zielabstand zum Steg beim Heranfahren) */
 export const MIDSPRING = { thr: 0.25, helm: 0.15, gap: 1.6 };
+
+/**
+ * Vorwärts in die Box mit Achterleinen über die Mittschiffsklampen auf die
+ * Winschen (YACHT-Lesertipp „Achterleinen als Spring“, „6 Schritte in die
+ * Box“): sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine
+ * darüber, über die Klampe nach achtern ins Cockpit. Vom Ruder aus dosiert
+ * fieren – die Seite, zu der das Boot soll, mehr halten –, kurz vor dem Steg
+ * beide dicht: Sie stoppen das Boot. Die Leinen bleiben als Dalbenleinen.
+ */
+function bowInWithLines(sim: Simulation, berth: Berth, o: Orientation, geo: () => BoxGeo, intoBox: (g: BoxGeo) => number): Phase {
+  return {
+    note: 'Langsam in die Box: Leinen von den Mittelklampen über die Dalben, nach achtern auf die Winschen',
+    timeout: 180,
+    tick: (p) => {
+      const g = geo();
+      const lat = { x: g.d.y, y: -g.d.x };
+      const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+      const xte = dot(rel, lat);
+      const herr = wrapAngle(intoBox(g) - p.psi);
+      const gap = -dot(rel, g.d) - p.loa / 2;
+      const rest = dot({ x: g.final.pos.x - p.pos.x, y: g.final.pos.y - p.pos.y }, g.d);
+      const L = p.sim.lines;
+      const m = p.mem;
+      const piles = pilesOf(sim, berth);
+      const anchor = (id: string) => p.sim.harbor.anchors.find((a) => a.id === id)!;
+      // Leinen über die Dalben, sobald beide Mittelklampen sie erreichen
+      if (!m.thrown && gap < 3 && (['p', 's'] as const).every((s) => L.canReach(p.y, `mid-${s}`, anchor(piles[s])).ok)) {
+        m.thrown = 1;
+        for (const s of ['p', 's'] as const) p.act({ k: 'throw', cleat: `mid-${s}`, anchor: piles[s] });
+      }
+      const mids = L.lines.filter((l) => l.cleatId.startsWith('mid-') && l.anchor.kind === 'pile');
+      if (m.thrown && !m.aft && mids.length >= 2 && !p.sim.crew.busy) {
+        m.aft = 1;
+        for (const l of mids) if (!l.cockpit) p.act({ k: 'aft', id: l.id, on: true });
+      }
+      // Bugleinen an den Steg, sobald in Reichweite
+      if (!m.bow) {
+        const plan = mooringPlan(p.y, p.sim.harbor, berth, o).filter(([, a]) => anchor(a).kind !== 'pile');
+        if (plan.length && plan.every(([c, a]) => L.canReach(p.y, c, anchor(a)).ok) && !p.sim.crew.busy) {
+          m.bow = 1;
+          for (const [cleat, a] of solo(p.sim) ? plan : plan) p.act({ k: 'throw', cleat, anchor: a });
+        }
+      }
+      const pair = L.cockpitPair(p.y);
+      // Fahrt: langsam voraus auf der Achse
+      p.followLine(add(g.final.pos, g.d, -30), g.final.pos, gap > 0 ? 0.35 : 0.3, gap < 1 ? 0.12 : 0.3);
+      if (pair) {
+        // mit den Leinen lenken und bremsen
+        const stop = rest < 0.5 + (p.u * p.u) / 0.4;
+        L.ease = stop ? 0 : BOWLINES.ease;
+        L.steer = stop ? 0 : Math.round(clamp(BOWLINES.kx * xte + BOWLINES.kh * herr, -0.5, 0.5) * 100) / 100;
+        if (stop) p.set(0, p.y.controls.helm);
+      }
+      return !!pair && !!m.bow && rest < 1.2 && Math.abs(p.u) < 0.05 && L.lines.length >= 4 && !p.sim.crew.busy;
+    },
+  };
+}
+
+/** Abstimmung: vorwärts mit Achterleinen ins Cockpit */
+export const BOWLINES = { ease: 0.8, kx: 0.4, kh: 0.8 };
+
+/**
+ * Box vorwärts bei Seitenwind: in Luv vor der Box aufstoppen, Bug zur Box und
+ * etwas in den Wind, dann sich seitlich vom Wind vor die Box versetzen lassen
+ * – Ruder und (falls vorhanden) Bugstrahl halten den Bug, kurze Schübe halten
+ * den Abstand zu den Dalben. Ist das Boot vor der Box, hineingleiten.
+ * (Eigene Fahrt box-seitenwind.)
+ */
+function driftPhases(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, geo: () => BoxGeo, intoBox: (g: BoxGeo) => number): Phase[] {
+  const env = sim.env.settings;
+  const windward = () => {
+    const g = geo();
+    const lat = { x: g.d.y, y: -g.d.x };
+    return Math.sign(dot(compassDir(env.windFromDeg), lat)) || 1;
+  };
+  const upwind = () => {
+    const g = geo();
+    const lat = { x: g.d.y, y: -g.d.x };
+    return add(add(g.mouth, g.d, -(sim.yacht.model.cfg.hull.loa / 2 + 3)), lat, windward() * (prm.driftDist ?? 6));
+  };
+  const heading = () => intoBox(geo()) - windward() * ((prm.driftTilt ?? 15) * Math.PI) / 180;
+  return [
+    travelPhase(upwind, prm.cruise, 'In Luv vor der Box ansteuern'),
+    stopPhase('Aufstoppen'),
+    turnPhase(heading, 'Bug zur Box und etwas in den Wind', true),
+    {
+      note: 'Seitlich vom Wind vor die Box versetzen lassen – Ruder und Schübe halten den Bug und den Abstand',
+      timeout: 120,
+      tick: (p) => {
+        const g = geo();
+        const lat = { x: g.d.y, y: -g.d.x };
+        const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+        const xte = dot(rel, lat) * windward(); // > 0: noch in Luv der Achse
+        const st = p.y.state;
+        const drift = dot(bodyToWorld({ x: st.u, y: st.v }, st.psi), lat) * windward(); // < 0: treibt zur Achse
+        // Abstand zu den Dalben halten: Bug etwa 2,5 m davor
+        const gap = -dot(rel, g.d) - p.loa / 2;
+        const v = gap > 3 ? 0.15 : gap < 1.8 ? -0.1 : 0;
+        p.set(p.speedLever(v), p.helmFor(heading()));
+        // vor der Box (mit dem, was der Wind noch versetzt) – nicht zu früh: erst richtig versetzen lassen
+        return p.phaseTime > 3 && xte + drift * (prm.driftLead ?? 5) < 0.4;
+      },
+    },
+    ...(solo(sim) ? enterBox(geo, prm, false, intoBox, true) : [glideIn(sim, berth, o, geo, false)]),
+  ];
+}
+
+/** Nur die Leinen zum Steg dichtholen – die belegten Dalbenleinen halten gegen. */
+function heaveBowPhase(): Phase {
+  return {
+        note: 'Heckleinen bleiben belegt, Bugleinen zum Steg dichtholen',
+        timeout: 40,
+        tick: (p) => {
+          p.set(0, 0);
+          const bow = p.sim.lines.lines.filter((l) => l.anchor.kind !== 'pile' && !l.slip);
+          if (!p.mem.started) {
+            p.mem.started = 1;
+            for (const l of bow) p.act({ k: 'line', id: l.id, act: 'heave' });
+          }
+          if (p.phaseTime < 2) return false;
+          if (bow.every((l) => isTaut(l) || l.tension > 300) || p.phaseTime > 12) {
+            for (const l of p.sim.lines.lines) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+            return true;
+          }
+          return false;
+        },
+      };
+}
 
 /** Abstimmung des Hineingleitens */
 /** Abstand des Bogens zu Hindernissen über die halbe Breite hinaus [m] (das Heck schwenkt aus) */

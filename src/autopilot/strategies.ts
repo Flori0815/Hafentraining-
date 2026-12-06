@@ -72,12 +72,31 @@ export const STRATEGIES: Strategy[] = [
     crewOnly: true,
   },
   {
-    id: 'box-luvleine-winsch',
-    name: 'Luv-Achterleine über die Mittschiffsklampe auf die Winsch',
+    id: 'box-achterleinen-winsch',
+    name: 'Achterleinen über die Mittschiffsklampen auf die Winschen',
     situation: 'box-bug',
-    when: 'starker Seitenwind',
-    how: 'Die Luv-Achterleine zuerst über die Dalbe, über die Mittschiffsklampe auf die Winsch und kontrolliert fieren – sie hält das Boot gegen den Wind auf Kurs.',
-    source: 'YACHT (Lesertipp „Achterleinen als Spring“)',
+    when: 'schmale Box, Seitenwind, Einhand',
+    how: 'Sobald die Dalben in Wurfweite der Mittelklampen sind, je eine Leine darüber und über die Klampe nach achtern auf die Winsch. Vom Ruder aus dosiert fieren – die Seite, zu der das Boot soll, mehr halten – und kurz vor dem Steg beide dichtnehmen: Sie stoppen das Boot und bleiben als Dalbenleinen.',
+    source: 'YACHT-Lesertipp „Achterleinen als Spring“; YACHT „6 Schritte in die Box“ (Achterleine vom Cockpit über Winsch und Heckblock zur Luvdalbe); YACHT TV Zweihandcrew (Rudergänger bedient Achterleine und Spring aus dem Cockpit)',
+    params: { lines: true },
+  },
+  {
+    id: 'box-versetzen',
+    name: 'In Luv aufstoppen und vor die Box versetzen lassen',
+    situation: 'box-bug',
+    when: 'kräftiger Seitenwind',
+    how: 'In Luv vor der Box aufstoppen, Bug zur Box und etwas in den Wind. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Dann mit Vorhalt hinein.',
+    source: 'eigene Fahrt (box-seitenwind)',
+    params: { drift: true, windHelm: 1, windCrab: 1 },
+    minWind: 8,
+  },
+  {
+    id: 'box-slipleine-dalbe',
+    name: 'Slipleine um die Dalbe zurück auf die Cockpit-Winsch',
+    situation: 'box-bug',
+    when: 'Einhand, Seitenwind',
+    how: 'Eine lange Leine von einer Klampe um die Luvdalbe und zurück auf die Cockpit-Winsch: mit wenig Gas voraus kriecht das Boot an der Leine entlang in die Box, der Skipper bleibt am Ruder und holt sie zuletzt über Slip ein.',
+    source: 'BoatUS „Maneuvering a boat with docklines“, Einhand-Erfahrungen (sailboatowners.com)',
   },
   // ---------------------------------------------------------------- Box, Heck voran
   {
@@ -115,6 +134,24 @@ export const STRATEGIES: Strategy[] = [
     when: 'Box auf der Seite, zu der das Heck rückwärts zieht',
     how: 'Vor der Box leicht anstellen und den Radeffekt das Heck in die Lücke ziehen lassen; kurz vor dem Steg mit kräftigem Schub voraus aufstoppen.',
     source: 'YACHT „Hafenmanöver mit dem Radeffekt“',
+    params: { walkOffset: 1.5 },
+  },
+  {
+    id: 'heck-radeffekt-leinen',
+    name: 'Radeffekt nutzen und Manöverleinen über die Dalben',
+    situation: 'box-heck',
+    when: 'Wind und Radeffekt',
+    how: 'Gegen die Zugrichtung des Radeffekts versetzt anfahren, sodass er das Heck vor die Box zieht; an den Dalben je eine Manöverleine doppelt über die Achterklampen ins Cockpit und an ihnen hinein.',
+    source: 'YACHT „Hafenmanöver mit dem Radeffekt“, Einhand-Technik aus der App',
+    params: { lines: true, walkOffset: 1.5 },
+  },
+  {
+    id: 'heck-lange-leine',
+    name: 'Lange Leine von der Heckdalbe zur Mittel- oder Bugklampe',
+    situation: 'box-heck',
+    when: 'auflandiger Wind auf den Steg',
+    how: 'Eine lange Leine von der Luv-Heckdalbe zur Mittelklampe, besser zur Bugklampe – sie hält das Boot vom Steg ab, während die Heckleinen an Land gehen.',
+    source: 'YACHT „Richtig festmachen – worauf es ankommt“',
   },
   // ---------------------------------------------------------------- längsseits
   {
@@ -172,6 +209,8 @@ export const STRATEGIES: Strategy[] = [
     when: 'Sturm, Wind von vorn im engen Fahrwasser',
     how: 'Rückwärts gegen den Wind fahren: Das Heck zeigt stabil in den Wind, der Bug fällt nicht unkontrolliert ab.',
     source: 'NauticEd, Skipper-Hinweis',
+    params: { asternWind: 15 },
+    minWind: 15,
   },
 ];
 
@@ -187,7 +226,7 @@ export function strategiesFor(t: TaskDef, berthKind: 'box' | 'alongside'): Strat
   const s = situationOf(t, berthKind);
   const wind = t.env?.windSpeedKn ?? 0;
   const fits = (x: Strategy) => !!x.params && (!x.minWind || wind >= x.minWind) && !(x.crewOnly && t.crew === 'solo');
-  const list = STRATEGIES.filter((x) => fits(x) && x.situation === s);
+  const list = STRATEGIES.filter((x) => fits(x) && (x.situation === s || x.situation === 'fahrwasser'));
   // freie Wahl der Lage: auch Heck voran
   if (t.goal.kind === 'moor' && berthKind === 'box' && !t.goal.orientation)
     list.push(...STRATEGIES.filter((x) => fits(x) && x.situation === 'box-heck').map((x) => ({ ...x, params: { ...x.params, orient: 'stern' as const } })));
