@@ -39,6 +39,12 @@ export interface Recording {
   result?: { time: number; stars: number; contacts: number; hardContacts: number };
   /** Aufgabe nicht gelöst: woran der Autopilot gescheitert ist (Fehlversuch zum Ansehen) */
   failure?: string;
+  /** Wer gefahren ist: Autopilot oder ein Mensch (eigene Fahrt aus der App) */
+  source?: 'autopilot' | 'user';
+  /** Zeitpunkt der Aufzeichnung (ISO) */
+  recordedAt?: string;
+  /** eigene Fahrt mit Geisterboot als Hilfe */
+  ghost?: boolean;
 }
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;

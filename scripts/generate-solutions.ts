@@ -11,12 +11,15 @@ import { TASKS } from '../src/tasks/catalog';
 import { physicsId, solveTask, verifySolution } from '../src/autopilot/solve';
 import { SOLUTIONS_DIR_NAME, type SolutionIndex } from '../src/solutions/library';
 import type { Recording } from '../src/sim/recording';
+import { runRank, type RunExport } from '../src/solutions/myRuns';
 
 const dir = join(process.cwd(), 'public', SOLUTIONS_DIR_NAME);
 const args = process.argv.slice(2);
 const force = args.includes('--force');
-const ids = args.filter((a) => !a.startsWith('--'));
-const list = args.includes('--reindex') ? [] : ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
+const importIdx = args.indexOf('--import');
+const importFile = importIdx >= 0 ? args[importIdx + 1] : null;
+const ids = args.filter((a, i) => !a.startsWith('--') && i !== importIdx + 1);
+const list = args.includes('--reindex') || importFile ? [] : ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
 
 mkdirSync(dir, { recursive: true });
 const indexFile = join(dir, 'index.json');
@@ -45,18 +48,24 @@ for (const t of list) {
   const file = join(dir, `${t.id}.json`);
   let status = '';
   let rec: Recording | null = null;
-  // gespeicherte Lösung (nicht Fehlversuch), die mit der aktuellen Physik noch aufgeht, behalten
-  if (!force && existsSync(file)) {
-    const prev = JSON.parse(readFileSync(file, 'utf8')) as Recording;
-    if (!prev.failure && verifySolution(t, prev).ok) {
-      rec = { ...prev, physics };
-      status = 'geprüft';
-    }
+  // gespeicherte Lösung (kein Fehlversuch), die mit der aktuellen Physik noch aufgeht
+  let prev: Recording | null = null;
+  if (existsSync(file)) {
+    const p = JSON.parse(readFileSync(file, 'utf8')) as Recording;
+    if (!p.failure && verifySolution(t, p).ok) prev = { ...p, physics };
   }
-  if (!rec) {
+  if (prev && !force) {
+    rec = prev;
+    status = 'geprüft';
+  } else {
     const { best, bestFailure } = solveTask(t);
     rec = best?.recording ?? bestFailure?.recording ?? null;
     status = best ? 'neu' : 'Fehlversuch';
+    // eine noch gültige Lösung (z. B. eigene Fahrt) nur durch eine bessere ersetzen
+    if (prev && (!best?.recording?.result || runRank(prev, best.recording) <= 0)) {
+      rec = prev;
+      status = `behalten (${prev.source === 'user' ? 'eigene Fahrt' : 'bisherige Lösung'} ist besser)`;
+    }
   }
   if (rec?.result && !rec.failure) {
     const r = rec.result;
@@ -75,6 +84,34 @@ for (const t of list) {
   }
   console.log(rows[rows.length - 1]);
 }
+// --import <datei>: eigene Fahrten aus der App („⬇ Meine Fahrten“) prüfen und übernehmen, wenn besser
+if (importFile) {
+  const data = JSON.parse(readFileSync(importFile, 'utf8')) as RunExport;
+  const runs = (data.runs ?? []).filter((r) => r.taskId && r.result).sort(runRank);
+  for (const run of runs) {
+    const t = TASKS.find((x) => x.id === run.taskId);
+    if (!t) continue;
+    const r = run.result!;
+    const label = `${t.id.padEnd(32)} ${'★'.repeat(r.stars).padEnd(3, '☆')} ${r.time.toFixed(0).padStart(4)} s  k${r.contacts}/${r.hardContacts}`;
+    const v = verifySolution(t, run);
+    if (!v.ok) {
+      console.log(`✘ ${label}  eigene Fahrt geht beim Abspielen nicht auf (${v.reason})`);
+      continue;
+    }
+    const file = join(dir, `${t.id}.json`);
+    const cur = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Recording) : null;
+    if (cur && !cur.failure && cur.result && runRank(cur, run) <= 0) {
+      console.log(`· ${label}  eigene Fahrt geht auf, bisherige Lösung ist gleich gut oder besser`);
+      continue;
+    }
+    const rec: Recording = { ...run, physics, source: 'user', notes: run.notes?.length ? run.notes : [[0, 'Musterlösung aus einer eigenen Fahrt']] };
+    writeFileSync(file, JSON.stringify(rec));
+    index.solutions[t.id] = infoOf(rec);
+    solved++;
+    console.log(`✔ ${label}  eigene Fahrt übernommen`);
+  }
+}
+
 // Einträge für Aufgaben, die es nicht mehr gibt, entfernen
 for (const id of Object.keys(index.solutions)) {
   if (!TASKS.some((t) => t.id === id)) {
