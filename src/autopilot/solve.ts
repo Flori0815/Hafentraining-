@@ -38,6 +38,9 @@ export const VARIANTS: PlanParams[] = [
   { ...DEFAULT_PARAMS, offset: 0.6 },
   { ...DEFAULT_PARAMS, offset: -0.6 },
   { ...DEFAULT_PARAMS, cruise: 1.5, approach: 0.6, stage: 0.45 },
+  // Box vorwärts: hineingleiten, Leinen im Vorbeifahren (aus der Analyse einer eigenen Fahrt)
+  { ...DEFAULT_PARAMS, glide: true },
+  { ...DEFAULT_PARAMS, glide: true, radius: 12, arc: 0.8 },
   // mit Leinen (Manöverleinen über die Dalben, Luvleine …)
   { ...DEFAULT_PARAMS, lines: true },
   { ...DEFAULT_PARAMS, lines: true, stage: 0.4 },

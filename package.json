@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "solutions": "vite-node scripts/generate-solutions.ts"
+    "solutions": "vite-node scripts/generate-solutions.ts",
+    "analyze": "vite-node scripts/analyze-run.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.0",

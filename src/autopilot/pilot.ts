@@ -54,33 +54,45 @@ export class Pilot {
     return this.sim.yacht.model.cfg.hull.loa;
   }
 
-  /** eingelegte Richtung des Hebels (−1, 0, 1) und seit wann */
-  private gearDir = 0;
-  private gearSince = -99;
 
   /**
    * Hebel und Ruder setzen (auf 0,01 gerundet, damit die Wiedergabe exakt ist).
-   * Geglättet wie ein Skipper schaltet: Ein eingelegter Gang bleibt mindestens
-   * GEAR_MIN_S drin – Schalten und Hochdrehen dauern gut eine Sekunde, kürzere
-   * Schübe bringen fast nichts und das Hin und Her verwirrt beim Zusehen.
+   * Mehrfaches Setzen innerhalb eines Entscheidungsschritts ist erlaubt – erst
+   * `commit` am Ende des Schritts glättet das Schalten.
    */
   set(throttle: number, helm: number): void {
     const c = this.sim.yacht.controls;
-    let t = clamp(throttle, -1, 1);
-    const want = t > NEUTRAL_ZONE ? 1 : t < -NEUTRAL_ZONE ? -1 : 0;
-    const now = this.sim.time;
-    if (want !== this.gearDir) {
-      if (this.gearDir !== 0 && now - this.gearSince < GEAR_MIN_S) {
-        // Gang noch halten: mit der bisherigen Stellung (mindestens Standgas) weiter
-        t = this.gearDir * Math.max(IDLE_LEVER, Math.abs(c.throttle));
-      } else {
-        this.gearDir = want;
-        this.gearSince = now;
-      }
-    }
-    c.throttle = q2(t);
+    c.throttle = q2(clamp(throttle, -1, 1));
     c.helm = q2(clamp(helm, -1, 1));
   }
+
+  /**
+   * Schalten glätten wie ein Skipper: Ein eingelegter Gang bleibt mindestens
+   * GEAR_MIN_S drin – Schalten und Hochdrehen dauern gut eine Sekunde,
+   * kürzere Schübe bringen fast nichts. Am Ende jedes Entscheidungsschritts.
+   */
+  commit(): void {
+    const c = this.sim.yacht.controls;
+    const want = c.throttle > NEUTRAL_ZONE ? 1 : c.throttle < -NEUTRAL_ZONE ? -1 : 0;
+    const now = this.sim.time;
+    if (want === this.gearDir) {
+      if (want !== 0) this.lastLever = c.throttle;
+      return;
+    }
+    if (this.gearDir !== 0 && now - this.gearSince < GEAR_MIN_S) {
+      // Gang noch halten: mit der bisherigen Stellung weiter
+      c.throttle = this.lastLever;
+      return;
+    }
+    this.gearDir = want;
+    this.gearSince = now;
+    if (want !== 0) this.lastLever = c.throttle;
+  }
+
+  /** eingelegte Richtung des Hebels (−1, 0, 1), seit wann, und die Stellung dabei */
+  private gearDir = 0;
+  private gearSince = -99;
+  private lastLever = 0;
 
   act(a: Action): string | null {
     return this.sim.act(a);
@@ -232,7 +244,7 @@ export class Pilot {
    * wird die Richtung der Bahn genommen (Ruderverzug ausgleichen).
    * `brakeAtEnd` = vor dem Ende langsamer werden.
    */
-  followPath(path: Vec2[], v: number, preview = 3, brakeAtEnd = true): boolean {
+  followPath(path: Vec2[], v: number, preview = 3, brakeAtEnd = true, endSpeed = 0): boolean {
     const segs = path.slice(0, -1).map((a, k) => {
       const b = path[k + 1];
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1e-6;
@@ -267,7 +279,7 @@ export class Pilot {
     // langsamer in engen Kurven und kurz vor dem Ende
     let vv = v;
     if (err > 45 * DEG) vv = Math.min(vv, 0.7);
-    if (brakeAtEnd && toEnd < 15) vv = Math.min(vv, 0.2 + toEnd * 0.06);
+    if (brakeAtEnd && toEnd < 15) vv = Math.min(vv, Math.max(endSpeed, 0.2 + toEnd * 0.06));
     this.set(this.speedLever(vv), this.trackHelm(t, xte, kappa, false));
     const last = segs[segs.length - 1];
     const past = (this.pos.x - end.x) * last.t.x + (this.pos.y - end.y) * last.t.y > 0;
@@ -318,6 +330,7 @@ export function runPhases(sim: Simulation, phases: Phase[], maxTime = 400, trace
         trace?.(`t${sim.time.toFixed(1)} Phase ${i + 1}: ${ph.note ?? ''} @(${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)}) ${(p.psi * 57.3).toFixed(0)}° u${p.u.toFixed(2)}`);
       }
       const r = ph.tick(p);
+      p.commit();
       p.phaseTime += 1 / PILOT_HZ;
       if (r === 'fail' || r === 'retry') return { ok: false, reason: `Phase ${i + 1} abgebrochen${ph.failReason ? ` (${ph.failReason()})` : ''}`, time: sim.time };
       if (trace && Math.round(sim.time * 10) % 30 === 0)

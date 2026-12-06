@@ -313,6 +313,18 @@ besser als die bisherige Lösung (mehr Sterne, weniger Kontakte, schneller),
 wird sie zur Musterlösung. Spätere Läufe des Generators ersetzen sie nur durch
 eine bessere Fahrt des Autopiloten.
 
+**Aus Fahrten lernen statt kopieren:** Eine eigene Fahrt wird zuerst analysiert,
+
+```bash
+npm run analyze -- runs/<datei>.json [Aufgabe]
+```
+
+(Gänge und Schübe, Kurven mit Radius, Anfahrt an Box/Steg mit Fahrt, Versatz und
+Kurs, Leinen mit Zeitpunkt und Abstand, Kontakte mit Lage, Endlage). Die Analyse
+und was daraus für den Autopiloten folgt, steht in `docs/analysen/`; die
+Strategie fließt als Plan-Variante in den Autopiloten ein (z. B. „hineingleiten“
+aus `docs/analysen/2026-12-06-box-brise-vorn.md`).
+
 **Nach einer Änderung an der Physik** schlägt `npm test` fehl
 (`src/solutions/solutions.test.ts` spielt jede Lösung ohne Nachführen ab und
 vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lassen.
