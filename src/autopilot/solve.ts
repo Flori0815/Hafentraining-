@@ -56,7 +56,7 @@ export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) =>
   const rec = new Recorder(sim);
   sim.recorder = rec;
   const phases = t.goal.kind === 'depart' ? departPlan(sim, params) : moorPlan(sim, params);
-  const r = runPhases(sim, phases, 400, trace);
+  const r = runPhases(sim, phases, 600, trace);
   const res = sim.status.result;
   return {
     params,

@@ -882,3 +882,7 @@ table.bench .src a {
 .playback:not([hidden]) + .banner {
   top: 100px;
 }
+.tag.tag-solution {
+  border-color: #facc15;
+  color: #fde68a;
+}

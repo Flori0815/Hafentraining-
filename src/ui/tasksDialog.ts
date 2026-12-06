@@ -47,6 +47,8 @@ export class TasksDialog {
   private soloOnly = false;
   private onStart: (t: TaskDef) => void;
   private activeId: () => string | null;
+  /** Aufgaben mit Musterlösung (für die Kennzeichnung in der Liste) */
+  hasSolution: (id: string) => boolean = () => false;
 
   constructor(onStart: (t: TaskDef) => void, onFreePlay: () => void, activeId: () => string | null) {
     this.dialog = document.getElementById('dlg-tasks') as HTMLDialogElement;
@@ -123,7 +125,9 @@ export class TasksDialog {
         const result = b
           ? `<span class="task-best">${starsText(b.stars)} ${formatTime(b.time)}</span>`
           : '<span class="task-open">offen</span>';
-        const tags = (t.tags ?? []).map((x) => `<span class="tag">${esc(x)}</span>`).join('');
+        const tags =
+          (t.tags ?? []).map((x) => `<span class="tag">${esc(x)}</span>`).join('') +
+          (this.hasSolution(t.id) ? '<span class="tag tag-solution" title="Mit Musterlösung zum Ansehen und Nachfahren">▶ Musterlösung</span>' : '');
         return `<div class="task-card d${t.difficulty} ${t.id === active ? 'active' : ''}">
           <div class="task-head">
             <span class="diff" title="${DIFFICULTY_LABEL[t.difficulty]}">${difficultyDots(t.difficulty)}</span>

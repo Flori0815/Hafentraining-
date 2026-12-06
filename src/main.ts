@@ -861,6 +861,7 @@ document.querySelector('.panel')?.addEventListener('click', (e) => {
 }, { capture: true });
 
 const tasksDialog = new TasksDialog(startTask, startFreePlay, () => activeTask?.id ?? null);
+tasksDialog.hasSolution = (id) => !!solutionIndex?.solutions[id];
 $('btn-tasks').addEventListener('click', () => tasksDialog.open());
 $('btn-tasks-panel').addEventListener('click', () => tasksDialog.open());
 $('btn-next-task').addEventListener('click', () => {

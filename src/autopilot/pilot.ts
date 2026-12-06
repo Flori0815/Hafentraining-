@@ -262,7 +262,8 @@ export interface Phase {
   timeout: number;
   start?: (p: Pilot) => void;
   /** true = Phase fertig, 'fail' = Abbruch */
-  tick: (p: Pilot) => boolean | 'fail';
+  /** true = fertig, 'fail' = Abbruch, 'retry' = neu anlaufen (nur innerhalb von `retryLoop`) */
+  tick: (p: Pilot) => boolean | 'fail' | 'retry';
 }
 
 export interface RunResult {
@@ -293,7 +294,7 @@ export function runPhases(sim: Simulation, phases: Phase[], maxTime = 400, trace
       }
       const r = ph.tick(p);
       p.phaseTime += 1 / PILOT_HZ;
-      if (r === 'fail') return { ok: false, reason: `Phase ${i + 1} abgebrochen`, time: sim.time };
+      if (r === 'fail' || r === 'retry') return { ok: false, reason: `Phase ${i + 1} abgebrochen`, time: sim.time };
       if (trace && Math.round(sim.time * 10) % 30 === 0)
         trace(`  t${sim.time.toFixed(1)} (${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)}) ${(p.psi * 57.3).toFixed(0)}° u${p.u.toFixed(2)} r${(p.r * 57.3).toFixed(1)} thr${sim.yacht.controls.throttle} helm${sim.yacht.controls.helm}`);
       if (r === true) i++;
@@ -302,4 +303,65 @@ export function runPhases(sim: Simulation, phases: Phase[], maxTime = 400, trace
     sim.stepOnce();
   }
   return { ok: false, reason: 'Zeitlimit', time: sim.time };
+}
+
+/**
+ * Phasenfolge, die bei Bedarf von vorn beginnt („Fehlanfahrt – neu
+ * anlaufen“): meldet eine Unterphase 'retry' oder überschreitet sie ihr
+ * Zeitlimit, wird die Folge neu gebaut (aus der dann aktuellen Lage) und neu
+ * gestartet – höchstens `tries`-mal. Danach entscheidet das Zeitlimit.
+ */
+export function retryLoop(build: (attempt: number) => Phase[], tries: number, retryNote: string): Phase {
+  let phases: Phase[] = [];
+  let i = 0;
+  let attempt = 0;
+  let mem: Record<string, number> = {};
+  let t0 = 0;
+  let started = -1;
+  return {
+    note: undefined,
+    timeout: 1e9,
+    start: () => {
+      attempt = 0;
+      phases = build(0);
+      i = 0;
+      started = -1;
+    },
+    tick: (p) => {
+      const outerMem = p.mem;
+      const outerT = p.phaseTime;
+      if (i >= phases.length) return true;
+      const ph = phases[i];
+      if (started !== i) {
+        started = i;
+        mem = {};
+        t0 = outerT;
+        p.mem = mem;
+        p.phaseTime = 0;
+        if (ph.note) p.note(ph.note);
+        ph.start?.(p);
+      }
+      p.mem = mem;
+      p.phaseTime = outerT - t0;
+      let r: boolean | 'fail' | 'retry';
+      try {
+        r = ph.tick(p);
+        if (r === false && p.phaseTime > ph.timeout) r = attempt + 1 < tries ? 'retry' : 'fail';
+      } finally {
+        p.mem = outerMem;
+        p.phaseTime = outerT;
+      }
+      if (r === 'retry' && attempt + 1 < tries) {
+        attempt++;
+        p.note(retryNote);
+        phases = build(attempt);
+        i = 0;
+        started = -1;
+        return false;
+      }
+      if (r === 'retry' || r === 'fail') return 'fail';
+      if (r === true) i++;
+      return i >= phases.length;
+    },
+  };
 }

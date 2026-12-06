@@ -5,14 +5,14 @@
  * Festpunkte), nicht aus einem bestimmten Hafen.
  */
 import type { Berth, Harbor } from '../harbor/harbor';
-import { bodyToWorld, dot, wrapAngle, type Vec2 } from '../physics/vec';
+import { bodyToWorld, clamp, dot, wrapAngle, type Vec2 } from '../physics/vec';
 import { STD_FENDER, type FenderSide } from '../physics/fenders';
 import { classifyLine, isTaut } from '../sim/evaluation';
 import { mooredPose, mooringPlan, pierSide } from '../sim/mooring';
 import type { Simulation } from '../sim/simulation';
 import type { Orientation } from '../tasks/types';
 import { WaterGrid } from './planner';
-import { hdg, type Phase, type Pilot } from './pilot';
+import { hdg, retryLoop, TRACK, type Phase, type Pilot } from './pilot';
 
 export interface PlanParams {
   /** Fahrt im Fahrwasser [m/s] */
@@ -31,6 +31,20 @@ export interface PlanParams {
   look: number;
   /** gerades Stück zwischen Bogen und Dalben [m] */
   straight: number;
+}
+
+/** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
+export let DEPART_SLOW = 0.3;
+export let DEPART_KICK = 0.06;
+export let ASTERN_KICK = 0.06;
+export let ASTERN_GAIN = 1;
+export function setAsternKick(v: number, gain: number) {
+  ASTERN_KICK = v;
+  ASTERN_GAIN = gain;
+}
+export function setDepartSlow(v: number, k: number) {
+  DEPART_SLOW = v;
+  DEPART_KICK = k;
 }
 
 export const DEFAULT_PARAMS: PlanParams = { cruise: 1.2, approach: 0.55, stage: 0.5, offset: 0, radius: 9, arc: 0.75, look: 5, straight: 10 };
@@ -64,10 +78,24 @@ function stopPhase(note?: string): Phase {
   };
 }
 
-/** Auf der Stelle auf einen Kurs drehen. */
-function turnPhase(heading: () => number, note?: string): Phase {
+/**
+ * Auf der Stelle auf einen Kurs drehen. `loose`: Gelingt das (z. B. gegen den
+ * Wind) nicht ganz, nach einer Weile mit dem erreichten Kurs weitermachen –
+ * die folgende Fahrt dreht den Rest im Bogen.
+ */
+function turnPhase(heading: () => number, note?: string, loose = false): Phase {
   let h = 0;
-  return { note, timeout: 60, start: () => (h = heading()), tick: (p) => p.turnOnSpot(h) };
+  return {
+    note,
+    timeout: loose ? 120 : 60,
+    start: () => (h = heading()),
+    tick: (p) => {
+      if (p.turnOnSpot(h)) return true;
+      if (!loose) return false;
+      const err = Math.abs(wrapAngle(h - p.psi));
+      return (p.phaseTime > 25 && err < 0.8) || p.phaseTime > 45;
+    },
+  };
 }
 
 /** Der Bahn zum Punkt folgen (Weg aus der Hafenplanung). */
@@ -141,32 +169,37 @@ function linesPhases(berth: Berth, o: Orientation): Phase[] {
       // Einhand: nacheinander dichtholen (beim Weitergehen belegt der Skipper die Leine)
       if (p.sim.crew.busy) return false;
       const idx = p.mem.idx ?? 0;
+      // erst weiter, wenn die gerade geholte Leine stramm ist
+      const cur = idx > 0 ? ls[idx - 1] : null;
+      const waited = p.phaseTime - (p.mem.since ?? -99);
+      if (cur && waited < 15 && (waited < 2 || !isTaut(cur))) return false;
       if (idx < ls.length) {
-        if (p.phaseTime - (p.mem.since ?? -9) < 4) return false;
         p.act({ k: 'line', id: ls[idx].id, act: 'heave' });
         p.mem.idx = idx + 1;
         p.mem.since = p.phaseTime;
         return false;
       }
-      if (p.phaseTime - (p.mem.since ?? 0) < 4) return false;
       p.act({ k: 'helm' });
       return true;
     },
   };
   const settle: Phase = {
     note: 'Belegt – Maschine aus, Boot zur Ruhe kommen lassen',
-    timeout: 60,
+    timeout: 150,
     tick: (p) => {
       p.set(0, 0);
-      // hängt eine Leine durch, nachholen
-      if (p.phaseTime > 6 && !p.sim.crew.busy && p.sim.crew.atHelm && p.phaseTime - (p.mem.re ?? 0) > 12) {
-        const slack = p.sim.lines.lines.filter((l) => !l.slip && !isTaut(l));
+      // hängt eine Leine durch, nachholen (die am weitesten durchhängende zuerst)
+      if (p.phaseTime > 4 && !p.sim.crew.busy && p.sim.crew.atHelm && p.phaseTime - (p.mem.re ?? 0) > (solo(p.sim) ? 5 : 12)) {
+        const slack = p.sim.lines.lines.filter((l) => !l.slip && !isTaut(l)).sort((a, b) => b.slack - a.slack);
         if (slack.length) {
           p.mem.re = p.phaseTime;
           for (const l of solo(p.sim) ? slack.slice(0, 1) : slack) p.act({ k: 'line', id: l.id, act: 'heave' });
           p.mem.reCleat = p.phaseTime + 3;
         }
       }
+      // Einhand: erst zurück ans Ruder, wenn der Skipper an der Leine angekommen ist und sie stramm hat
+      const attending = p.sim.lines.lines.find((l) => l.id === p.sim.crew.attending);
+      if (solo(p.sim) && p.mem.reCleat && p.phaseTime < p.mem.reCleat + 20 && (p.sim.crew.busy || (attending && !isTaut(attending)))) return false;
       if (p.mem.reCleat && p.phaseTime > p.mem.reCleat) {
         p.mem.reCleat = 0;
         if (solo(p.sim)) p.act({ k: 'helm' });
@@ -291,7 +324,7 @@ export function moorPlan(sim: Simulation, prm: PlanParams): Phase[] {
  * Viertelkreis (Radius R) auf die Achse der Box eindrehen. Rückgabe:
  * Anfang des Anlaufs und die Bahn bis kurz vor die Dalben.
  */
-function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; path: Vec2[] } {
+function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; path: Vec2[]; e: Vec2 } {
   const L = sim.yacht.model.cfg.hull.loa;
   const beam = sim.yacht.model.cfg.hull.beam;
   const grid = gridFor(sim.harbor);
@@ -309,7 +342,7 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
       pts.push(add(add(c, g.d, -R * Math.cos(th)), e, R * Math.sin(th)));
     }
     const leadIn = add(pts[0], e, -L);
-    return { leadIn, path: [leadIn, ...pts] };
+    return { leadIn, path: [leadIn, ...pts], e };
   };
   // Bogen endet ein gutes Stück vor den Dalben: auf dem geraden Rest bis zur
   // Box steuert der Bahnregler den letzten Versatz bei Fahrt aus. Gerades
@@ -317,9 +350,11 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
   // beim Eindrehen schwenkt das Heck nach außen: reichlich Abstand
   const clear = beam / 2 + 2.2;
   const free = (path: Vec2[]) => path.every((q, k) => k === 0 || grid.lineFree(path[k - 1], q, clear));
-  let best: { leadIn: Vec2; path: Vec2[] } | null = null;
+  let best: { leadIn: Vec2; path: Vec2[]; e: Vec2 } | null = null;
   for (let straight = prm.straight; straight >= 2 && !best; straight -= 1) {
     for (let R = prm.radius; R >= 4; R -= 1) {
+      // der Bogen bleibt im Fahrwasser (nicht durch eine leere Box gegenüber)
+      if (L / 2 + straight + R > g.w - beam / 2 - 1.2) continue;
       const cand = build(straight, R);
       // das Ende des Bogens liegt nah an der Box – dort zählt nur der Anfang
       if (free(cand.path.slice(0, 10))) {
@@ -328,7 +363,7 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
       }
     }
   }
-  return best ?? build(2, 4);
+  return best ?? build(2, Math.max(4, Math.min(prm.radius, g.w - L / 2 - 2 - beam / 2 - 1.2)));
 }
 
 function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, lateFenders: Phase[] = []): Phase[] {
@@ -336,28 +371,59 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
   const sternIn = o === 'sternToPier';
   const intoBox = (g: BoxGeo) => (sternIn ? hdg(g.d) + Math.PI : hdg(g.d));
   if (!sternIn) {
-    let arc: { leadIn: Vec2; path: Vec2[] } | null = null;
-    return [
-      travelPhase(
-        () => (arc = arcIn(sim, geo(), prm)).leadIn,
-        prm.cruise,
-        'Durchs Fahrwasser – auf der gegenüberliegenden Seite ausholen',
-      ),
-      {
-        note: 'In einem Bogen auf die Achse der Box eindrehen – Schraubenstrahl aufs Ruder',
-        timeout: 60,
+    const tries = 3;
+    const approachRun = (attempt: number): Phase[] => {
+      let arc: { leadIn: Vec2; path: Vec2[]; e: Vec2 } | null = null;
+      const backOff: Phase = {
+        note: 'Rückwärts von den Dalben weg ins Fahrwasser',
+        timeout: 40,
         tick: (p) => {
-          const done = p.followPath(arc!.path, prm.arc, prm.look, false);
-          // Ruder hart: etwas mehr Gas, damit der Schraubenstrahl das Ruder kräftig anströmt
-          const c = p.y.controls;
-          if (Math.abs(c.helm) > 0.85 && p.u < prm.arc + 0.15) p.set(Math.max(c.throttle, 0.3), c.helm);
-          return done;
+          const g = geo();
+          const room = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+          if (room < 5 && p.phaseTime < 30) {
+            p.set(p.speedLever(-0.4), 0);
+            return false;
+          }
+          p.set(p.speedLever(0), 0);
+          return Math.abs(p.u) < 0.12;
         },
-      },
-      ...enterBox(geo, prm, false, intoBox),
-      ...lateFenders,
-      ...linesPhases(berth, o),
-    ];
+      };
+      return [
+        ...(attempt ? [backOff] : []),
+        travelPhase(
+          () => (arc = arcIn(sim, geo(), prm)).leadIn,
+          prm.cruise,
+          attempt ? 'Zurück ins Fahrwasser und neu ausholen' : 'Durchs Fahrwasser – auf der gegenüberliegenden Seite ausholen',
+        ),
+        // kommt das Boot aus der falschen Richtung (neuer Anlauf), erst in Fahrtrichtung des Bogens drehen
+        {
+          timeout: 60,
+          tick: (p) => {
+            const h = hdg(arc!.e);
+            if (!p.mem.chk) {
+              p.mem.chk = 1;
+              p.mem.need = Math.abs(wrapAngle(h - p.psi)) > 0.8 ? 1 : 0;
+            }
+            if (!p.mem.need) return true;
+            return p.turnOnSpot(h) || (p.phaseTime > 30 && Math.abs(wrapAngle(h - p.psi)) < 0.5);
+          },
+        },
+        {
+          note: 'In einem Bogen auf die Achse der Box eindrehen – Schraubenstrahl aufs Ruder',
+          timeout: 60,
+          tick: (p) => {
+            const done = p.followPath(arc!.path, prm.arc, prm.look, false);
+            // Ruder hart: etwas mehr Gas, damit der Schraubenstrahl das Ruder kräftig anströmt
+            const c = p.y.controls;
+            if (Math.abs(c.helm) > 0.85 && p.u < prm.arc + 0.15) p.set(Math.max(c.throttle, 0.3), c.helm);
+            return done;
+          },
+        },
+        // beim letzten Versuch notfalls vor der Box seitlich versetzen statt neu anzulaufen
+        ...enterBox(geo, prm, false, intoBox, false, attempt < tries - 1),
+      ];
+    };
+    return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
   }
   return [
     travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
@@ -365,6 +431,7 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
     turnPhase(
       () => intoBox(geo()),
       sternIn ? 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus' : 'Bug zur Box drehen: Ruder hart, kurze Gasstöße voraus',
+      true,
     ),
     ...enterBox(geo, prm, true, intoBox),
     ...lateFenders,
@@ -377,7 +444,7 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
  * versetzt oder schräg, auf der Stelle zu einem Punkt auf der Achse drehen,
  * hinkriechen, dann wieder in Achsrichtung drehen – so oft wie nötig.
  */
-function alignPhase(geo: () => BoxGeo, sternIn: boolean, intoBox: (g: BoxGeo) => number): Phase {
+function alignPhase(geo: () => BoxGeo, sternIn: boolean, intoBox: (g: BoxGeo) => number, retry = false): Phase {
   return {
     note: 'Vor den Dalben genau auf die Mitte der Box ausrichten',
     timeout: 150,
@@ -409,6 +476,8 @@ function alignPhase(geo: () => BoxGeo, sternIn: boolean, intoBox: (g: BoxGeo) =>
           return false;
         }
         if (Math.abs(xte) >= 1.1) {
+          // zu weit neben der Achse: lieber neu anlaufen als auf der Stelle versetzen
+          if (retry) return 'retry';
           m.st = 1;
           m.t = p.phaseTime;
           m.kick = 0;
@@ -463,8 +532,8 @@ function alignPhase(geo: () => BoxGeo, sternIn: boolean, intoBox: (g: BoxGeo) =>
  * vor den Dalben nicht mittig und gerade genug, wird abgebrochen, zurück-
  * gesetzt und neu ausgerichtet (wie es ein Skipper auch täte).
  */
-function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox: (g: BoxGeo) => number, underway = false): Phase[] {
-  const align = alignPhase(geo, sternIn, intoBox);
+function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox: (g: BoxGeo) => number, underway = false, retry = false): Phase[] {
+  const align = alignPhase(geo, sternIn, intoBox, retry);
   const approachNote = sternIn ? 'Langsam rückwärts einfahren, Kurs mit kleinen Ruderlagen halten' : 'Langsam und gerade einfahren, früh auskuppeln';
   const approach = (p: Pilot): boolean | 'abort' => {
     const g = geo();
@@ -494,8 +563,22 @@ function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox:
     if (slow && (touching || push > 0)) p.mem.push = Math.min(0.4, push + 0.01);
     else if (!slow) p.mem.push = Math.max(0, push - 0.03);
     if (p.mem.push > 0) p.set(p.y.controls.throttle + Math.sign(v) * p.mem.push, p.y.controls.helm);
-    // Kurs weicht beim Rückwärtsfahren zu weit ab: kurzer Gasstoß voraus mit Gegenruder
-    if (sternIn && Math.abs(herr) > 0.2) p.set(0.5, Math.sign(herr));
+    // Rückwärts wirkt das Ruder bei langsamer Fahrt kaum gegen den Radeffekt: den Kurs mit
+    // kurzen Gasstößen voraus und Hartruder (Schraubenstrahl aufs Ruder) korrigieren
+    if (sternIn) {
+      const st = p.y.state;
+      const vel = bodyToWorld({ x: st.u, y: st.v }, st.psi);
+      const vlat = dot(vel, lat);
+      const corr = clamp(Math.atan((ASTERN_GAIN * TRACK.kx * xte + TRACK.kv * vlat) / (Math.abs(p.u) + TRACK.soft)), -(gap < 1.5 ? 0.1 : 0.3), gap < 1.5 ? 0.1 : 0.3);
+      const want = hdg(g.d) - corr + Math.PI;
+      const err = wrapAngle(want - p.psi);
+      const m = p.mem;
+      if (m.kickT === undefined && Math.abs(err) > ASTERN_KICK) m.kickT = p.phaseTime;
+      if (m.kickT !== undefined) {
+        if (Math.abs(err) < ASTERN_KICK * 0.4 || p.phaseTime - m.kickT > 1.5) m.kickT = undefined as unknown as number;
+        else p.set(0.5, Math.sign(err));
+      }
+    }
     return false;
   };
   let mode: 'align' | 'approach' = 'align';
@@ -516,7 +599,7 @@ function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox:
         const outerT = p.phaseTime;
         p.mem = subMem;
         p.phaseTime = outerT - subT0;
-        let r: boolean | 'fail' | 'abort';
+        let r: boolean | 'fail' | 'abort' | 'retry';
         try {
           r = mode === 'align' ? align.tick(p) : approach(p);
         } finally {
@@ -530,7 +613,9 @@ function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox:
           p.note(approachNote);
           return false;
         }
+        if (r === 'retry') return 'retry';
         if (mode === 'approach' && r === 'abort') {
+          if (retry) return 'retry';
           mode = 'align';
           subMem = {};
           subT0 = outerT;
@@ -600,7 +685,7 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
       const path = g.path(sim.yacht.state.pos, zoneC, sim.yacht.model.cfg.hull.beam / 2 + 1.2);
       const next = path && path.length > 1 ? path[1] : zoneC;
       return hdg({ x: next.x - sim.yacht.state.pos.x, y: next.y - sim.yacht.state.pos.y });
-    }, 'Auf der Stelle Richtung Ausfahrt drehen'),
+    }, 'Auf der Stelle Richtung Ausfahrt drehen', true),
     travelPhase(() => zoneC, prm.cruise, note),
   ];
   if (berth.kind === 'box') {
@@ -613,10 +698,27 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
         tick: (p) => {
           const g = boxGeo(sim, berth, o, prm);
           const a = add(g.final.pos, g.d, 2);
-          const left = p.followLine(a, g.stage, out < 0 ? -prm.approach - 0.15 : prm.approach + 0.15);
+          // solange das Boot noch zwischen den Dalben steckt: langsam (wenig Radeffekt), danach zügig
+          const inside = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) > -p.loa / 2 - 1;
+          const v = (inside ? DEPART_SLOW : prm.approach + 0.15) * out;
+          const left = p.followLine(a, g.stage, v, inside ? 0.1 : 0.3);
           if (out < 0) {
+            // Radeffekt dreht das Heck weg: mit kurzem Gasstoß voraus und Ruder (Schraubenstrahl) gegenhalten
             const err = wrapAngle(hdg(g.d) - p.psi);
-            if (Math.abs(err) > 0.2) p.set(0.5, Math.sign(err));
+            const m = p.mem;
+            // bringt der Gasstoß nichts (Boot liegt an), eine Weile einfach weiter rückwärts
+            const suppressed = p.phaseTime < (m.noKickUntil ?? 0);
+            if (!suppressed && Math.abs(err) > (inside ? DEPART_KICK : 0.2)) {
+              if (m.kickFrom === undefined || p.phaseTime - (m.kickLast ?? 0) > 0.5) {
+                m.kickFrom = p.phaseTime;
+                m.kickErr = Math.abs(err);
+              }
+              m.kickLast = p.phaseTime;
+              if (p.phaseTime - m.kickFrom > 3 && Math.abs(err) > m.kickErr - 0.02) {
+                m.noKickUntil = p.phaseTime + 6;
+                m.kickFrom = undefined as unknown as number;
+              } else p.set(0.5, Math.sign(err));
+            }
           }
           return left > -1;
         },
@@ -637,6 +739,20 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
         springId = spring?.id ?? -1;
       },
       tick: (p) => releaseAll((id) => id === springId).tick(p),
+    },
+    {
+      note: 'Ballfender an den Bug auf der Stegseite – dort drückt der Bug beim Eindampfen gegen den Steg',
+      timeout: 40,
+      tick: (p) => {
+        p.set(0, 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          const hull = p.y.model.cfg.hull;
+          // Bugschulter auf der Stegseite (Body-System: y > 0 = Steuerbord)
+          p.act({ k: 'ball', x: hull.loa / 2 - 1.2, y: (pierToPort ? -1 : 1) * hull.beam * 0.4 });
+        }
+        return !p.sim.crew.busy && p.sim.crew.atHelm && !!p.sim.fenders.ball && p.sim.time >= (p.sim.fenders.ball.readyAt ?? 0);
+      },
     },
     {
       note: 'In die Vorspring eindampfen: Ruder zum Steg, langsam voraus – das Heck schwenkt ab',
@@ -665,7 +781,10 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
         }
         p.set(-0.45, 0);
         if (!p.mem.t0) p.mem.t0 = p.phaseTime;
-        return p.phaseTime - p.mem.t0 > 6;
+        // weit genug vom Steg, dass das Drehen auf der Stelle nicht wieder dorthin treibt
+        const f = mooredPose(p.y, berth, o).pos;
+        const off = -dot({ x: p.pos.x - f.x, y: p.pos.y - f.y }, berth.pierDir);
+        return (p.phaseTime - p.mem.t0 > 6 && off > p.y.model.cfg.hull.beam + 4) || p.phaseTime - p.mem.t0 > 20;
       },
     },
     stopPhase('Aufstoppen'),

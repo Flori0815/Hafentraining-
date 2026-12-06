@@ -13,6 +13,8 @@ import { SOLUTIONS_DIR_NAME, type SolutionIndex } from '../src/solutions/library
 import type { Recording } from '../src/sim/recording';
 
 const dir = join(process.cwd(), 'public', SOLUTIONS_DIR_NAME);
+/** Eine Musterlösung soll vorbildlich sein: höchstens leichte Berührungen */
+const MIN_STARS = 2;
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const ids = args.filter((a) => !a.startsWith('--'));
@@ -40,10 +42,10 @@ for (const t of list) {
   }
   if (!rec) {
     const { best } = solveTask(t);
-    if (best?.recording) {
+    if (best?.recording?.result && best.recording.result.stars >= MIN_STARS) {
       rec = best.recording;
       status = 'neu';
-    }
+    } else if (best?.recording?.result) status = `nur ${best.recording.result.stars}★ (k${best.contacts}/${best.hardContacts}) – verworfen`;
   }
   if (rec?.result) {
     writeFileSync(file, JSON.stringify(rec));
@@ -54,7 +56,7 @@ for (const t of list) {
   } else {
     if (existsSync(file)) rmSync(file);
     delete index.solutions[t.id];
-    rows.push(`✘ ${t.id.padEnd(32)} keine Lösung gefunden (${Date.now() - t0} ms)`);
+    rows.push(`✘ ${t.id.padEnd(32)} ${status || 'keine Lösung gefunden'} (${Date.now() - t0} ms)`);
   }
   console.log(rows[rows.length - 1]);
 }
