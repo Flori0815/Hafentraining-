@@ -207,6 +207,10 @@ src/
   sim/mooring.ts    "Musterskipper": festgemachte Lage und Leinen je Liegeplatz
   sim/crew.ts       Besatzung: Mannschaft / Einhand (Skipper läuft an Deck, Ruder unbesetzt)
   sim/orders.ts     Befehle an Deck (Leinen, Manöverleinen, Fender) über die Besatzung
+  sim/actions.ts    Aktionen an Deck als Daten (für Aufzeichnung/Wiedergabe)
+  sim/recording.ts  Aufzeichnung und Wiedergabe von Manövern, Physik-Kennung
+  autopilot/        Wegplanung, Regler, Manöverpläne, Lösungssuche (Musterlösungen)
+  solutions/        Musterlösungen laden, Geisterboot, Prüfung aller Lösungen (Test)
   render/renderer.ts Canvas-Draufsicht
   tasks/            Aufgaben: Format (types.ts), Katalog (catalog.ts), Katalog-Prüfung (tasks.test.ts)
   ui/               Aufgaben-Dialog, Yacht-Editor, Ergebnisse/Bestleistungen, Persistenz
@@ -252,6 +256,53 @@ ab). Eine fehlerhafte Aufgabe fällt sofort auf.
 `addAlongsideRow` (Längsseits-Steg mit Lücken) oder eigenen Polygonen;
 `mergeRotated` dreht lokal gebaute Teile (z. B. eine Seitengasse) nach Norden; in `SCENARIOS` registrieren. Liegeplätze
 bringen ihre Leinen-Anforderungen und die Richtung zum Steg (`pierDir`) mit.
+
+## Musterlösungen
+
+Zu jeder Aufgabe, für die es eine gibt, zeigt das Panel „▶ Musterlösung“ und
+„👻 Nachfahren“:
+
+- **▶ Musterlösung** führt das Manöver vor – mit Erklärungen zu jeder Phase
+  („In einem Bogen auf die Achse der Box eindrehen – Schraubenstrahl aufs
+  Ruder“, „Enge Box: Fender erst jetzt raus“ …). Mit <kbd>Enter</kbd>,
+  einer Steuer- oder Decktaste oder einem Klick auf die Bedienung übernimmt
+  man jederzeit selbst; die Lösung fährt dann als Geisterboot weiter.
+- **👻 Nachfahren**: selbst fahren, ein gelbes Geisterboot und seine gestrichelte
+  Bahn zeigen die Musterlösung zeitgleich.
+
+Läufe mit Musterlösung oder Geisterboot zählen nicht als Bestleistung.
+
+Die App zeigt ehrlich, wie gut der Autopilot ist: Im Aufgaben-Dialog steht an
+jeder Aufgabe „▶ Musterlösung“ (★★★), „⚠ Musterlösung mit Kontakt“ oder
+„✘ Autopilot ungelöst“ – der Filter „⚠ Musterlösung offen“ zeigt nur die
+noch nicht guten. Bei ungelösten Aufgaben lässt sich der beste Fehlversuch des
+Autopiloten als „▶ Autopilot-Versuch“ ansehen; am Ende steht, woran er scheitert.
+
+**Erzeugt werden die Lösungen automatisch** von einem Autopiloten
+(`src/autopilot/`): Wegplanung im Hafenbecken (Raster mit Abstand zu
+Hindernissen, A*), Bahnregler mit Dämpfung der Querbewegung, Fahrtregler,
+Drehen auf der Stelle und Manöverpläne aus der Geometrie des Liegeplatzes
+(Box vorwärts/rückwärts, längsseits, Ablegen, Mannschaft/Einhand). Jede Fahrt
+wird als Folge von Eingaben aufgezeichnet (`src/sim/recording.ts`: Hebel,
+Ruder, Aktionen an Deck mit Schrittnummer; die Simulation ist deterministisch).
+
+```bash
+npm run solutions              # alle Aufgaben: gespeicherte Lösungen prüfen, fehlende/ungültige neu fahren
+npm run solutions -- --force   # alle neu fahren
+npm run solutions -- box-eng   # nur Aufgaben, deren ID das enthält
+```
+
+Das Skript prüft zuerst, ob eine gespeicherte Lösung mit der aktuellen Physik
+noch aufgeht, und fährt nur sonst neu (mehrere Parametervarianten, auch mit
+Leinen-Techniken; die beste gewinnt). Gelingt keine Variante, wird der Versuch
+gespeichert, der am weitesten kam. Ergebnis:
+`public/solutions/<id>.json` und die Übersicht `index.json`.
+
+**Nach einer Änderung an der Physik** schlägt `npm test` fehl
+(`src/solutions/solutions.test.ts` spielt jede Lösung ohne Nachführen ab und
+vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lassen.
+Modelländerungen, die nicht in `TUNING` stehen, `PHYSICS_REVISION` in
+`src/sim/recording.ts` erhöhen.
 
 ## Roadmap
 

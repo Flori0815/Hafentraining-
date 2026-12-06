@@ -1,0 +1,976 @@
+/**
+ * Manöverpläne des Autopiloten: Anlegen in der Box (vorwärts/rückwärts),
+ * längsseits, Ablegen – mit Mannschaft oder Einhand. Die Pläne leiten alles
+ * aus der Geometrie des Liegeplatzes ab (Richtung zum Steg, Markierung,
+ * Festpunkte), nicht aus einem bestimmten Hafen.
+ */
+import type { Berth, Harbor } from '../harbor/harbor';
+import { bodyToWorld, clamp, dot, worldToBody, wrapAngle, type Vec2 } from '../physics/vec';
+import { STD_FENDER, type FenderSide } from '../physics/fenders';
+import { classifyLine, isTaut } from '../sim/evaluation';
+import { mooredPose, mooringPlan, pierSide } from '../sim/mooring';
+import type { Simulation } from '../sim/simulation';
+import type { Orientation } from '../tasks/types';
+import { WaterGrid } from './planner';
+import { hdg, retryLoop, TRACK, type Phase, type Pilot } from './pilot';
+
+export interface PlanParams {
+  /** Fahrt im Fahrwasser [m/s] */
+  cruise: number;
+  /** Fahrt beim Einfahren in den Liegeplatz [m/s] */
+  approach: number;
+  /** Abstand des Startpunkts vor der Box, Anteil der halben Fahrwasserbreite */
+  stage: number;
+  /** Seitlicher Vorhalt gegen Wind/Radeffekt beim Einfahren [m] (+ = Stb der Einfahrtsrichtung) */
+  offset: number;
+  /** Radius des Bogens beim Eindrehen in die Box [m] */
+  radius: number;
+  /** Fahrt im Bogen [m/s] */
+  arc: number;
+  /** Vorausschau im Bogen [m] (größer = früher einlenken) */
+  look: number;
+  /** gerades Stück zwischen Bogen und Dalben [m] */
+  straight: number;
+  /** Mit Leinen arbeiten (Manöverleinen über die Dalben, Luvleine …) statt nur mit Ruder und Gas */
+  lines?: boolean;
+}
+
+/** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
+export let DEPART_SLOW = 0.3;
+export let DEPART_KICK = 0.06;
+export let ASTERN_KICK = 0.06;
+export let ASTERN_GAIN = 1;
+export function setAsternKick(v: number, gain: number) {
+  ASTERN_KICK = v;
+  ASTERN_GAIN = gain;
+}
+export function setDepartSlow(v: number, k: number) {
+  DEPART_SLOW = v;
+  DEPART_KICK = k;
+}
+
+export const DEFAULT_PARAMS: PlanParams = { cruise: 1.2, approach: 0.55, stage: 0.5, offset: 0, radius: 9, arc: 0.75, look: 5, straight: 10 };
+
+const grids = new Map<string, WaterGrid>();
+export function gridFor(h: Harbor): WaterGrid {
+  let g = grids.get(h.id);
+  if (!g) {
+    g = new WaterGrid(h);
+    grids.set(h.id, g);
+  }
+  return g;
+}
+
+const centroid = (poly: Vec2[]): Vec2 => poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
+const add = (a: Vec2, b: Vec2, k = 1): Vec2 => ({ x: a.x + b.x * k, y: a.y + b.y * k });
+const solo = (sim: Simulation) => sim.crew.mode === 'solo';
+
+// ---------------------------------------------------------------------------
+// Bausteine
+// ---------------------------------------------------------------------------
+/** Fahrt herausnehmen. */
+function stopPhase(note?: string): Phase {
+  return {
+    note,
+    timeout: 25,
+    tick: (p) => {
+      p.set(p.speedLever(0), 0);
+      return Math.abs(p.u) < 0.12 && Math.abs(p.y.state.v) < 0.3 && p.phaseTime > 0.5;
+    },
+  };
+}
+
+/**
+ * Auf der Stelle auf einen Kurs drehen. `loose`: Gelingt das (z. B. gegen den
+ * Wind) nicht ganz, nach einer Weile mit dem erreichten Kurs weitermachen –
+ * die folgende Fahrt dreht den Rest im Bogen.
+ */
+function turnPhase(heading: () => number, note?: string, loose = false): Phase {
+  let h = 0;
+  return {
+    note,
+    timeout: loose ? 120 : 60,
+    start: () => (h = heading()),
+    tick: (p) => {
+      if (p.turnOnSpot(h)) return true;
+      if (!loose) return false;
+      const err = Math.abs(wrapAngle(h - p.psi));
+      return (p.phaseTime > 25 && err < 0.8) || p.phaseTime > 45;
+    },
+  };
+}
+
+/** Der Bahn zum Punkt folgen (Weg aus der Hafenplanung). */
+function travelPhase(target: () => Vec2, cruise: number, note?: string): Phase {
+  let path: Vec2[] | null = null;
+  return {
+    note,
+    timeout: 240,
+    start: (p) => {
+      const g = gridFor(p.sim.harbor);
+      const clear = p.y.model.cfg.hull.beam / 2 + 1.2;
+      path = g.path(p.pos, target(), clear) ?? g.path(p.pos, target(), clear * 0.7) ?? [p.pos, target()];
+    },
+    tick: (p) => p.followPath(path!, cruise),
+  };
+}
+
+/**
+ * Leinen nach dem Plan des Liegeplatzes werfen, dichtholen und belegen.
+ * Mannschaft: alle gleichzeitig. Einhand: nacheinander, der Skipper geht von
+ * Klampe zu Klampe und holt jede Leine einzeln dicht.
+ */
+function linesPhases(berth: Berth, o: Orientation): Phase[] {
+  let pending: [string, string][] = [];
+  const throwPhase: Phase = {
+    note: berth.kind === 'box' ? 'Leinen über die Dalben und auf die Stegklampen' : 'Vorleine, Achterleine und Springs an die Poller',
+    timeout: 40,
+    start: (p) => {
+      pending = mooringPlan(p.y, p.sim.harbor, berth, o);
+      // Einhand: die Leinen nahe am Cockpit zuerst
+      if (solo(p.sim)) {
+        const helm = p.sim.crew.helm;
+        const cleatDist = (id: string) => {
+          const c = p.y.model.cleats.find((x) => x.id === id)!.pos;
+          return Math.hypot(c.x - helm.x, c.y - helm.y);
+        };
+        pending.sort((a, b) => cleatDist(a[0]) - cleatDist(b[0]));
+      }
+    },
+    tick: (p) => {
+      p.set(solo(p.sim) ? 0 : p.speedLever(0), 0);
+      if (p.sim.crew.busy) return false;
+      // noch nicht geworfene Leinen (gleiche Klampe darf zweimal vorkommen)
+      const have = p.sim.lines.lines.map((l) => `${l.cleatId}|${l.anchor.id}`);
+      const todo = pending.filter((x) => !have.includes(`${x[0]}|${x[1]}`));
+      if (!todo.length) return true;
+      if (p.phaseTime - (p.mem.lastThrow ?? -9) < 1) return false;
+      p.mem.lastThrow = p.phaseTime;
+      for (const [cleat, anchor] of solo(p.sim) ? todo.slice(0, 1) : todo) p.act({ k: 'throw', cleat, anchor });
+      return false;
+    },
+  };
+  const heave: Phase = {
+    note: 'Alle Leinen dichtholen',
+    timeout: 90,
+    tick: (p) => {
+      p.set(0, 0);
+      const ls = p.sim.lines.lines.filter((l) => !l.slip);
+      if (!solo(p.sim)) {
+        if (!p.mem.started) {
+          p.mem.started = 1;
+          for (const l of ls) p.act({ k: 'line', id: l.id, act: 'heave' });
+        }
+        if (p.phaseTime < 3) return false;
+        if (ls.every((l) => l.slack < 0.05 || l.tension > 300) || p.phaseTime > 10) {
+          for (const l of ls) p.act({ k: 'line', id: l.id, act: 'cleated' });
+          return true;
+        }
+        return false;
+      }
+      // Einhand: nacheinander dichtholen (beim Weitergehen belegt der Skipper die Leine)
+      if (p.sim.crew.busy) return false;
+      const idx = p.mem.idx ?? 0;
+      // erst weiter, wenn die gerade geholte Leine stramm ist
+      const cur = idx > 0 ? ls[idx - 1] : null;
+      const waited = p.phaseTime - (p.mem.since ?? -99);
+      if (cur && waited < 15 && (waited < 2 || !isTaut(cur))) return false;
+      if (idx < ls.length) {
+        p.act({ k: 'line', id: ls[idx].id, act: 'heave' });
+        p.mem.idx = idx + 1;
+        p.mem.since = p.phaseTime;
+        return false;
+      }
+      p.act({ k: 'helm' });
+      return true;
+    },
+  };
+  const settle: Phase = {
+    note: 'Belegt – Maschine aus, Boot zur Ruhe kommen lassen',
+    timeout: 150,
+    tick: (p) => {
+      p.set(0, 0);
+      // hängt eine Leine durch, nachholen (die am weitesten durchhängende zuerst)
+      if (p.phaseTime > 4 && !p.sim.crew.busy && p.sim.crew.atHelm && p.phaseTime - (p.mem.re ?? 0) > (solo(p.sim) ? 5 : 12)) {
+        const slack = p.sim.lines.lines.filter((l) => !l.slip && !isTaut(l)).sort((a, b) => b.slack - a.slack);
+        if (slack.length) {
+          p.mem.re = p.phaseTime;
+          for (const l of solo(p.sim) ? slack.slice(0, 1) : slack) p.act({ k: 'line', id: l.id, act: 'heave' });
+          p.mem.reCleat = p.phaseTime + 3;
+        }
+      }
+      // Einhand: erst zurück ans Ruder, wenn der Skipper an der Leine angekommen ist und sie stramm hat
+      const attending = p.sim.lines.lines.find((l) => l.id === p.sim.crew.attending);
+      if (solo(p.sim) && p.mem.reCleat && p.phaseTime < p.mem.reCleat + 20 && (p.sim.crew.busy || (attending && !isTaut(attending)))) return false;
+      if (p.mem.reCleat && p.phaseTime > p.mem.reCleat) {
+        p.mem.reCleat = 0;
+        if (solo(p.sim)) p.act({ k: 'helm' });
+        else for (const l of p.sim.lines.lines) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+      }
+      return false;
+    },
+  };
+  return [throwPhase, heave, settle];
+}
+
+/** Einhand: Festmacher vorbereiten, solange das Ziel weit weg ist (Boot steht dabei). */
+function prepPhases(cleats: string[]): Phase[] {
+  return [
+    {
+      note: 'Festmacher an den Klampen belegen und klar über die Reling legen',
+      timeout: 120,
+      tick: (p) => {
+        p.set(0, 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          for (const c of new Set(cleats)) p.act({ k: 'prep', cleat: c });
+        }
+        return !p.sim.crew.busy && p.sim.crew.atHelm;
+      },
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Geometrie des Liegeplatzes
+// ---------------------------------------------------------------------------
+interface BoxGeo {
+  /** Richtung zum Steg */
+  d: Vec2;
+  /** freie Breite vor der Box [m] */
+  w: number;
+  /** Mitte der Dalbenreihe (Boxeinfahrt) */
+  mouth: Vec2;
+  /** Startpunkt im Fahrwasser vor der Box */
+  stage: Vec2;
+  /** Ziel: festgemachte Lage */
+  final: { pos: Vec2; psi: number };
+}
+
+function boxGeo(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams): BoxGeo {
+  const d = berth.pierDir;
+  const c = centroid(berth.poly);
+  const sPile = Math.min(...berth.poly.map((q) => dot(q, d)));
+  const mouth = add(c, d, sPile - dot(c, d));
+  // freie Breite vor der Box (bis zum nächsten Hindernis gegenüber)
+  const g = gridFor(sim.harbor);
+  let w = 2;
+  while (w < 40 && g.clearanceAt(add(mouth, d, -(w + 0.5))) > 0.6) w += 0.5;
+  const lateral = { x: d.y, y: -d.x }; // rechts der Einfahrtsrichtung (zum Steg blickend)
+  const stageDist = Math.max(3, Math.min(w * prm.stage, sim.yacht.model.cfg.hull.loa));
+  const stage = add(add(mouth, d, -stageDist), lateral, prm.offset);
+  return { d, w, mouth, stage, final: mooredPose(sim.yacht, berth, o) };
+}
+
+/** Fenderseite(n) für den Liegeplatz */
+function fenderSides(berth: Berth, o: Orientation): FenderSide[] {
+  return berth.kind === 'box' ? ['p', 's'] : [pierSide(o)];
+}
+
+/**
+ * Enge Box: zwischen den Dalben ist kaum mehr Platz als die Breite der Yacht.
+ * Fender würden beim Einfahren an den Dalben hängen bleiben – dann erst in
+ * der Box ausbringen.
+ */
+function tightBox(sim: Simulation, berth: Berth): boolean {
+  if (berth.kind !== 'box') return false;
+  const c = centroid(berth.poly);
+  const near = [...sim.harbor.piles].sort((a, b) => Math.hypot(a.pos.x - c.x, a.pos.y - c.y) - Math.hypot(b.pos.x - c.x, b.pos.y - c.y)).slice(0, 2);
+  if (near.length < 2) return false;
+  const gap = Math.hypot(near[0].pos.x - near[1].pos.x, near[0].pos.y - near[1].pos.y) - near[0].radius - near[1].radius;
+  return gap < sim.yacht.model.cfg.hull.beam + 4 * STD_FENDER.r + 0.3;
+}
+
+/** Fender ausbringen (Einhand: in Neutral, der Skipper geht dafür an Deck). */
+function fenderPhase(sim: Simulation, sides: FenderSide[], note: string, cruise: number | null): Phase {
+  return {
+    note,
+    timeout: 60,
+    tick: (p) => {
+      if (solo(sim) || cruise === null) p.set(solo(sim) ? 0 : p.speedLever(0), 0);
+      else p.set(p.speedLever(cruise), p.helmFor(p.psi));
+      if (!p.mem.sent) {
+        p.mem.sent = 1;
+        for (const s of sides) p.act({ k: 'fenders', side: s });
+      }
+      return !sim.crew.busy && sim.crew.atHelm;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Anlegen
+// ---------------------------------------------------------------------------
+export function moorPlan(sim: Simulation, prm: PlanParams): Phase[] {
+  const berth = sim.targetBerth!;
+  const task = sim.task;
+  const o: Orientation = (task?.goal.kind === 'moor' && task.goal.orientation) || (berth.kind === 'box' ? 'bowToPier' : 'portSide');
+  const phases: Phase[] = [];
+  const sides = fenderSides(berth, o);
+  const late = tightBox(sim, berth);
+  if (solo(sim)) phases.push(stopPhase('Einhand: erst aufstoppen und auskuppeln – dann an Deck'));
+  if (!late) {
+    const note = berth.kind === 'box' ? 'Fender auf beiden Seiten raus' : `Fender auf der Stegseite (${sides[0] === 'p' ? 'Bb' : 'Stb'}) raus`;
+    phases.push(fenderPhase(sim, sides, note, prm.cruise * 0.6));
+  }
+  if (solo(sim)) {
+    const cleats = berth.kind === 'box' ? ['stern-p', 'stern-s', 'bow-p', 'bow-s'] : [`bow-${pierSide(o)}`, `mid-${pierSide(o)}`, `stern-${pierSide(o)}`];
+    phases.push(...prepPhases(cleats));
+  }
+  const lateFenders = late ? [fenderPhase(sim, sides, 'Enge Box: Fender erst jetzt raus – zwischen den Dalben wären sie hängen geblieben', null)] : [];
+  return berth.kind === 'box' ? [...phases, ...moorBox(sim, berth, o, prm, lateFenders)] : [...phases, ...moorAlongside(sim, berth, o, prm)];
+}
+
+/**
+ * Bogen zum Eindrehen in die Box: im Fahrwasser ausholen und mit einem
+ * Viertelkreis (Radius R) auf die Achse der Box eindrehen. Rückgabe:
+ * Anfang des Anlaufs und die Bahn bis kurz vor die Dalben.
+ */
+function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; path: Vec2[]; e: Vec2 } {
+  const L = sim.yacht.model.cfg.hull.loa;
+  const beam = sim.yacht.model.cfg.hull.beam;
+  const grid = gridFor(sim.harbor);
+  const l = { x: g.d.y, y: -g.d.x };
+  const pos = sim.yacht.state.pos;
+  const sgn = Math.sign((g.mouth.x - pos.x) * l.x + (g.mouth.y - pos.y) * l.y) || 1;
+  const e = { x: l.x * sgn, y: l.y * sgn }; // Fahrtrichtung entlang des Fahrwassers
+  const build = (straight: number, R: number) => {
+    const b = L / 2 + straight;
+    const aEnd = add(add(g.mouth, g.d, -b), l, prm.offset);
+    const c = add(aEnd, e, -R);
+    const pts: Vec2[] = [];
+    for (let k = 0; k <= 12; k++) {
+      const th = (k / 12) * (Math.PI / 2);
+      pts.push(add(add(c, g.d, -R * Math.cos(th)), e, R * Math.sin(th)));
+    }
+    const leadIn = add(pts[0], e, -L);
+    return { leadIn, path: [leadIn, ...pts], e };
+  };
+  // Bogen endet ein gutes Stück vor den Dalben: auf dem geraden Rest bis zur
+  // Box steuert der Bahnregler den letzten Versatz bei Fahrt aus. Gerades
+  // Stück und Radius so weit verkleinern, bis der Bogen frei von Hindernissen ist.
+  // beim Eindrehen schwenkt das Heck nach außen: reichlich Abstand
+  const clear = beam / 2 + 2.2;
+  const free = (path: Vec2[]) => path.every((q, k) => k === 0 || grid.lineFree(path[k - 1], q, clear));
+  let best: { leadIn: Vec2; path: Vec2[]; e: Vec2 } | null = null;
+  for (let straight = prm.straight; straight >= 2 && !best; straight -= 1) {
+    for (let R = prm.radius; R >= 4; R -= 1) {
+      // der Bogen bleibt im Fahrwasser (nicht durch eine leere Box gegenüber)
+      if (L / 2 + straight + R > g.w - beam / 2 - 1.2) continue;
+      const cand = build(straight, R);
+      // das Ende des Bogens liegt nah an der Box – dort zählt nur der Anfang
+      if (free(cand.path.slice(0, 10))) {
+        best = cand;
+        break;
+      }
+    }
+  }
+  return best ?? build(2, Math.max(4, Math.min(prm.radius, g.w - L / 2 - 2 - beam / 2 - 1.2)));
+}
+
+function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, lateFenders: Phase[] = []): Phase[] {
+  const geo = () => boxGeo(sim, berth, o, prm);
+  const sternIn = o === 'sternToPier';
+  const intoBox = (g: BoxGeo) => (sternIn ? hdg(g.d) + Math.PI : hdg(g.d));
+  if (!sternIn) {
+    const tries = 3;
+    const approachRun = (attempt: number): Phase[] => {
+      let arc: { leadIn: Vec2; path: Vec2[]; e: Vec2 } | null = null;
+      const backOff: Phase = {
+        note: 'Rückwärts von den Dalben weg ins Fahrwasser',
+        timeout: 40,
+        tick: (p) => {
+          const g = geo();
+          const room = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+          if (room < 5 && p.phaseTime < 30) {
+            p.set(p.speedLever(-0.4), 0);
+            return false;
+          }
+          p.set(p.speedLever(0), 0);
+          return Math.abs(p.u) < 0.12;
+        },
+      };
+      return [
+        ...(attempt ? [backOff] : []),
+        travelPhase(
+          () => (arc = arcIn(sim, geo(), prm)).leadIn,
+          prm.cruise,
+          attempt ? 'Zurück ins Fahrwasser und neu ausholen' : 'Durchs Fahrwasser – auf der gegenüberliegenden Seite ausholen',
+        ),
+        // kommt das Boot aus der falschen Richtung (neuer Anlauf), erst in Fahrtrichtung des Bogens drehen
+        {
+          timeout: 60,
+          tick: (p) => {
+            const h = hdg(arc!.e);
+            if (!p.mem.chk) {
+              p.mem.chk = 1;
+              p.mem.need = Math.abs(wrapAngle(h - p.psi)) > 0.8 ? 1 : 0;
+            }
+            if (!p.mem.need) return true;
+            return p.turnOnSpot(h) || (p.phaseTime > 30 && Math.abs(wrapAngle(h - p.psi)) < 0.5);
+          },
+        },
+        {
+          note: 'In einem Bogen auf die Achse der Box eindrehen – Schraubenstrahl aufs Ruder',
+          timeout: 60,
+          tick: (p) => {
+            const done = p.followPath(arc!.path, prm.arc, prm.look, false);
+            // Ruder hart: etwas mehr Gas, damit der Schraubenstrahl das Ruder kräftig anströmt
+            const c = p.y.controls;
+            if (Math.abs(c.helm) > 0.85 && p.u < prm.arc + 0.15) p.set(Math.max(c.throttle, 0.3), c.helm);
+            return done;
+          },
+        },
+        // beim letzten Versuch notfalls vor der Box seitlich versetzen statt neu anzulaufen
+        ...enterBox(geo, prm, false, intoBox, false, attempt < tries - 1),
+      ];
+    };
+    return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
+  }
+  if (prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, lateFenders);
+  return [
+    travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
+    stopPhase('Vor der Box aufstoppen'),
+    turnPhase(
+      () => intoBox(geo()),
+      sternIn ? 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus' : 'Bug zur Box drehen: Ruder hart, kurze Gasstöße voraus',
+      true,
+    ),
+    ...enterBox(geo, prm, true, intoBox),
+    ...lateFenders,
+    ...linesPhases(berth, o),
+  ];
+}
+
+/**
+ * Vor den Dalben auf die Achse der Box ausrichten: liegt das Boot seitlich
+ * versetzt oder schräg, auf der Stelle zu einem Punkt auf der Achse drehen,
+ * hinkriechen, dann wieder in Achsrichtung drehen – so oft wie nötig.
+ */
+function alignPhase(geo: () => BoxGeo, sternIn: boolean, intoBox: (g: BoxGeo) => number, retry = false): Phase {
+  return {
+    note: 'Vor den Dalben genau auf die Mitte der Box ausrichten',
+    timeout: 150,
+    tick: (p) => {
+      const g = geo();
+      const L = p.loa;
+      const axisH = intoBox(g);
+      const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+      const along = dot(rel, g.d); // < 0: vor den Dalben
+      const lat = { x: g.d.y, y: -g.d.x };
+      const xte = dot(rel, lat);
+      const herr = wrapAngle(axisH - p.psi);
+      const m = p.mem;
+      // Abstand des Bootsendes zur Dalbenreihe und gewünschter Anlauf (gut 6 m, wenn das Fahrwasser es hergibt)
+      const room = -along - L / 2;
+      const runup = Math.max(2.5, Math.min(12, g.w - L / 2 - 1.5) - L / 2);
+      const st = m.st ?? 5;
+      if (st === 5) {
+        // sanft aufstoppen; solange noch Fahrt im Schiff ist, mit dem Ruder gegen den Radeffekt halten
+        const u = p.u;
+        const lever = u > 0.25 ? -0.35 : u > 0.05 ? -0.3 : u < -0.25 ? 0.35 : u < -0.05 ? 0.3 : 0;
+        p.set(lever, Math.abs(u) > 0.15 ? p.helmFor(axisH, sternIn ? u > 0 : u < 0) : 0);
+        if (Math.abs(p.u) < 0.1 && Math.abs(p.y.state.v) < 0.25) m.st = 0;
+        return false;
+      }
+      if (st === 0) {
+        if (room < runup - 1) {
+          m.st = 6;
+          return false;
+        }
+        if (Math.abs(xte) >= 1.1) {
+          // zu weit neben der Achse: lieber neu anlaufen als auf der Stelle versetzen
+          if (retry) return 'retry';
+          m.st = 1;
+          m.t = p.phaseTime;
+          m.kick = 0;
+          return false;
+        }
+        if (Math.abs(herr) >= 0.2) {
+          m.st = 3;
+          m.kick = 0;
+          return false;
+        }
+        return Math.abs(p.r) < 0.05;
+      }
+      if (st === 6) {
+        // weg von den Dalben, Kurs auf der Achse halten
+        p.set(p.speedLever(sternIn ? 0.3 : -0.3), 0);
+        if (room >= runup) m.st = 5;
+        return false;
+      }
+      if (st === 1) {
+        // zu einem Punkt auf der Achse drehen, gut zwei Meter weiter zur Box
+        const tgt = add(add(g.mouth, g.d, along + 2.5), lat, 0);
+        const dirTo = hdg({ x: tgt.x - p.pos.x, y: tgt.y - p.pos.y });
+        const h = sternIn ? dirTo + Math.PI : dirTo;
+        if (p.turnOnSpot(h)) {
+          m.h = h;
+          m.st = 2;
+          m.t = p.phaseTime;
+          m.x0 = Math.sign(xte);
+        }
+        return false;
+      }
+      if (st === 2) {
+        // hinkriechen, bis die Achse (mit Auslauf beim Aufstoppen) erreicht ist
+        p.set(p.speedLever(sternIn ? -0.28 : 0.28), p.helmFor(m.h, sternIn));
+        const s = p.y.state;
+        const latVel = dot(bodyToWorld({ x: s.u, y: s.v }, s.psi), lat);
+        const pred = xte + latVel * 2.2;
+        // beim Zurückdrehen auf der Stelle versetzt das Boot weiter in Kriechrichtung (≈ 1,6 m je rad)
+        const drift = 0.15 + 1.6 * Math.abs(herr);
+        if (Math.sign(pred) !== m.x0 || Math.abs(pred) < drift || p.phaseTime - m.t > 20) m.st = 5;
+        return false;
+      }
+      // st 3: in Achsrichtung drehen
+      if (p.turnOnSpot(axisH)) m.st = 5;
+      return false;
+    },
+  };
+}
+
+/**
+ * Gerade in die Box hinein und in der Endlage aufstoppen. Liegt das Boot kurz
+ * vor den Dalben nicht mittig und gerade genug, wird abgebrochen, zurück-
+ * gesetzt und neu ausgerichtet (wie es ein Skipper auch täte).
+ */
+function enterBox(geo: () => BoxGeo, prm: PlanParams, sternIn: boolean, intoBox: (g: BoxGeo) => number, underway = false, retry = false): Phase[] {
+  const align = alignPhase(geo, sternIn, intoBox, retry);
+  const approachNote = sternIn ? 'Langsam rückwärts einfahren, Kurs mit kleinen Ruderlagen halten' : 'Langsam und gerade einfahren, früh auskuppeln';
+  const approach = (p: Pilot): boolean | 'abort' => {
+    const g = geo();
+    const v = sternIn ? -prm.approach : prm.approach;
+    // Restweg bis zur Endlage entlang der Box; rechtzeitig aufstoppen
+    const rest = dot({ x: g.final.pos.x - p.pos.x, y: g.final.pos.y - p.pos.y }, g.d);
+    const brake = (p.u * p.u) / (2 * 0.15) + 0.5;
+    if (rest < brake) return true;
+    const lat = { x: g.d.y, y: -g.d.x };
+    const xte = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, lat);
+    const herr = wrapAngle(intoBox(g) - p.psi);
+    // Abstand des vorderen Endes (in Fahrtrichtung) zur Dalbenreihe
+    const gap = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+    if (gap < 0.8 && gap > -0.5 && (Math.abs(xte) > 0.3 || Math.abs(herr) > 0.08)) return 'abort';
+    // zwischen den Dalben nur noch kleine Kurskorrekturen – schräg passt das Boot nicht hinein
+    const a = add(g.final.pos, g.d, -30);
+    // vor den Dalben langsam (Zeit zum Ausrichten), in der Box mit etwas mehr Fahrt
+    const vv = Math.sign(v) * (gap > 0 ? Math.min(Math.abs(v), 0.35) : rest < 4 ? Math.min(Math.abs(v), 0.3) : Math.min(Math.abs(v), 0.45));
+    p.followLine(a, g.final.pos, vv, gap < 1.5 ? 0.1 : 0.3);
+    // aus dem Stand nur wenig Ruder: sonst schiebt der Schraubenstrahl das Heck seitlich weg
+    const lim = 0.15 + Math.abs(p.u) * 1.5;
+    if (Math.abs(p.y.controls.helm) > lim) p.set(p.y.controls.throttle, Math.sign(p.y.controls.helm) * lim);
+    // klemmt das Boot zwischen den Dalben (Fender drücken): etwas mehr Gas, bis es durchrutscht
+    const touching = p.sim.collisions.contacts.length > 0;
+    const slow = Math.abs(p.u) < Math.abs(v) * 0.3;
+    const push = p.mem.push ?? 0;
+    if (slow && (touching || push > 0)) p.mem.push = Math.min(0.4, push + 0.01);
+    else if (!slow) p.mem.push = Math.max(0, push - 0.03);
+    if (p.mem.push > 0) p.set(p.y.controls.throttle + Math.sign(v) * p.mem.push, p.y.controls.helm);
+    // Rückwärts wirkt das Ruder bei langsamer Fahrt kaum gegen den Radeffekt: den Kurs mit
+    // kurzen Gasstößen voraus und Hartruder (Schraubenstrahl aufs Ruder) korrigieren
+    if (sternIn) {
+      const st = p.y.state;
+      const vel = bodyToWorld({ x: st.u, y: st.v }, st.psi);
+      const vlat = dot(vel, lat);
+      const corr = clamp(Math.atan((ASTERN_GAIN * TRACK.kx * xte + TRACK.kv * vlat) / (Math.abs(p.u) + TRACK.soft)), -(gap < 1.5 ? 0.1 : 0.3), gap < 1.5 ? 0.1 : 0.3);
+      const want = hdg(g.d) - corr + Math.PI;
+      const err = wrapAngle(want - p.psi);
+      const m = p.mem;
+      if (m.kickT === undefined && Math.abs(err) > ASTERN_KICK) m.kickT = p.phaseTime;
+      if (m.kickT !== undefined) {
+        if (Math.abs(err) < ASTERN_KICK * 0.4 || p.phaseTime - m.kickT > 1.5) m.kickT = undefined as unknown as number;
+        else p.set(0.5, Math.sign(err));
+      }
+    }
+    return false;
+  };
+  let mode: 'align' | 'approach' = 'align';
+  let subMem: Record<string, number> = {};
+  let subT0 = 0;
+  return [
+    {
+      note: underway ? approachNote : 'Vor den Dalben genau auf die Mitte der Box ausrichten',
+      timeout: 300,
+      start: (p) => {
+        mode = underway ? 'approach' : 'align';
+        subMem = {};
+        subT0 = p.phaseTime;
+      },
+      tick: (p) => {
+        // Unterphasen mit eigenem Speicher und eigener Zeit
+        const outerMem = p.mem;
+        const outerT = p.phaseTime;
+        p.mem = subMem;
+        p.phaseTime = outerT - subT0;
+        let r: boolean | 'fail' | 'abort' | 'retry';
+        try {
+          r = mode === 'align' ? align.tick(p) : approach(p);
+        } finally {
+          p.mem = outerMem;
+          p.phaseTime = outerT;
+        }
+        if (mode === 'align' && r === true) {
+          mode = 'approach';
+          subMem = {};
+          subT0 = outerT;
+          p.note(approachNote);
+          return false;
+        }
+        if (r === 'retry') return 'retry';
+        if (mode === 'approach' && r === 'abort') {
+          if (retry) return 'retry';
+          mode = 'align';
+          subMem = {};
+          subT0 = outerT;
+          p.note('Nicht gerade genug – zurücksetzen und neu ausrichten');
+          return false;
+        }
+        return r === true;
+      },
+    },
+    stopPhase(sternIn ? 'Aufstoppen – kurz voraus einkuppeln' : 'Aufstoppen – kurz rückwärts einkuppeln'),
+  ];
+}
+
+/** Die beiden Dalben der Box, nach der aktuellen Lage der Yacht: Bb- und Stb-Seite. */
+function pilesOf(sim: Simulation, berth: Berth): Record<'p' | 's', string> {
+  const ids = new Set(berth.requirements.flatMap((r) => r.anchors));
+  const st = sim.yacht.state;
+  const piles = sim.harbor.anchors
+    .filter((a) => a.kind === 'pile' && ids.has(a.id))
+    .map((a) => ({ id: a.id, y: worldToBody({ x: a.pos.x - st.pos.x, y: a.pos.y - st.pos.y }, st.psi).y }))
+    .sort((a, b) => a.y - b.y);
+  return { p: piles[0].id, s: piles[piles.length - 1].id };
+}
+
+/**
+ * Rückwärts in die Box mit Manöverleinen: Sobald die Dalben in Wurfweite
+ * sind, je eine Manöverleine doppelt über die Achterklampe um die Dalbe und
+ * ins Cockpit. Dann rückwärts hinein, die Leinen über die Winschen dosiert
+ * fieren: beide bremsen und ziehen das Heck zur Mitte; welche Seite mehr
+ * hält, lenkt. Wind und Radeffekt verlieren so ihren Schrecken.
+ */
+function sternInWithLines(
+  sim: Simulation,
+  berth: Berth,
+  o: Orientation,
+  prm: PlanParams,
+  geo: () => BoxGeo,
+  intoBox: (g: BoxGeo) => number,
+  lateFenders: Phase[],
+): Phase[] {
+  const piles = () => pilesOf(sim, berth);
+  const anchor = (id: string) => sim.harbor.anchors.find((a) => a.id === id)!;
+  const axisState = (p: Pilot) => {
+    const g = geo();
+    const lat = { x: g.d.y, y: -g.d.x };
+    const rel = { x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y };
+    return {
+      g,
+      xte: dot(rel, lat),
+      herr: wrapAngle(intoBox(g) - p.psi),
+      rest: dot({ x: g.final.pos.x - p.pos.x, y: g.final.pos.y - p.pos.y }, g.d),
+    };
+  };
+  const slips = () => sim.lines.lines.filter((l) => l.slip);
+  const lean: Phase[] = solo(sim)
+    ? [
+        {
+          note: 'Manöverleinen vorbereiten: doppelt über die Achterklampen, Holepart auf die Winschen',
+          timeout: 120,
+          tick: (p) => {
+            p.set(0, 0);
+            if (!p.mem.sent) {
+              p.mem.sent = 1;
+              for (const side of ['p', 's']) p.act({ k: 'prepSlip', fixed: `stern-${side}`, work: `stern-${side}` });
+            }
+            return !p.sim.crew.busy && p.sim.crew.atHelm;
+          },
+        },
+      ]
+    : [];
+  return [
+    ...lean,
+    travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
+    stopPhase('Vor der Box aufstoppen'),
+    turnPhase(() => intoBox(geo()), 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus', true),
+    {
+      note: 'Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest',
+      timeout: 90,
+      tick: (p) => {
+        const { g, herr, xte } = axisState(p);
+        // Heck an der Dalbenreihe, grob mittig und beide Dalben in Wurfweite: Manöverleinen rüber
+        const gap = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+        const reach = (['p', 's'] as const).every((side) => sim.lines.canReach(p.y, `stern-${side}`, anchor(piles()[side])).ok);
+        if (reach && gap < 5 && Math.abs(xte) < 2.5 && Math.abs(herr) < 0.35) {
+          p.set(0, 0);
+          return true;
+        }
+        p.followLine(add(g.final.pos, g.d, -30), g.final.pos, -0.3, 0.3);
+        // Kurs mit kurzem Gasstoß voraus und Hartruder halten
+        if (Math.abs(herr) > 0.15) p.set(0.5, Math.sign(herr));
+        return false;
+      },
+    },
+    {
+      note: 'Manöverleinen doppelt über die Achterklampen um die Dalben – Holepart ins Cockpit auf die Winschen',
+      timeout: 40,
+      tick: (p) => {
+        p.set(p.speedLever(0), 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          const pl = piles();
+          for (const side of ['p', 's'] as const) p.act({ k: 'slip', fixed: `stern-${side}`, anchor: pl[side], work: `stern-${side}` });
+        }
+        return slips().length >= 2 && !p.sim.crew.busy && p.sim.crew.atHelm;
+      },
+    },
+    {
+      note: 'An den Leinen rückwärts hinein: dosiert fieren, die Seite, zu der das Heck soll, mehr halten',
+      timeout: 240,
+      tick: (p) => {
+        const { xte, herr, rest } = axisState(p);
+        const L = sim.lines;
+        // vor dem Steg: beide Leinen dicht halten – sie stoppen das Boot
+        if (rest < 0.6 + (p.u * p.u) / 0.3) {
+          L.ease = 0;
+          L.steer = 0;
+          p.set(0, 0);
+          return Math.abs(p.u) < 0.08;
+        }
+        const pair = L.cockpitPair(p.y);
+        if (!pair) return false;
+        const g = geo();
+        const gap = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+        // Dalbe auf der Seite, zu der das Heck muss (die weiter entfernte)
+        const side = (l: (typeof pair)[number]) => Math.abs(dot({ x: l.anchor.pos.x - p.pos.x, y: l.anchor.pos.y - p.pos.y }, { x: g.d.y, y: -g.d.x }));
+        const farIdx = side(pair[0]) > side(pair[1]) ? 0 : 1;
+        if (gap > -0.5 && Math.abs(xte) > 0.25) {
+          // Heck noch vor den Dalben: die Leine zur fernen Dalbe auf der Winsch dichtholen –
+          // sie zieht das Heck zur Mitte –, die andere fieren
+          const far = pair[farIdx];
+          if (far.mode !== 'heave' && !p.mem.heaving) {
+            p.mem.heaving = 1;
+            p.act({ k: 'line', id: far.id, act: 'heave' });
+          }
+          L.ease = 0.5;
+          L.steer = farIdx === 0 ? 0.5 : -0.5;
+          // ganz langsam, damit die Leine Zeit hat, das Heck herüberzuziehen; dicht vor den Dalben warten
+          const vmax = gap > 1.5 ? 0.2 : Math.abs(xte) > 0.6 ? 0 : 0.12;
+          p.set(p.u < -vmax - 0.05 ? 0.3 : p.u < -vmax ? 0 : -0.3, 0);
+          return false;
+        }
+        if (p.mem.heaving) {
+          p.mem.heaving = 0;
+          for (const l of pair) if (l.mode !== 'cleated') p.act({ k: 'line', id: l.id, act: 'cleated' });
+        }
+        // zwischen den Dalben: dosiert fieren, die Seite, zu der das Heck soll, mehr halten
+        const s = clamp(LINE_STEER.kx * xte + LINE_STEER.kh * herr, -0.5, 0.5);
+        L.ease = LINE_STEER.ease;
+        L.steer = Math.round(s * 100) / 100;
+        p.set(p.u < -0.3 ? 0 : -LINE_STEER.thrust, 0);
+        // der Bug schwenkt aus: kurzer Gasstoß voraus mit Hartruder (Schraubenstrahl aufs Ruder)
+        const m = p.mem;
+        if (m.kickT === undefined && Math.abs(herr) > LINE_STEER.kick) m.kickT = p.phaseTime;
+        if (m.kickT !== undefined) {
+          if (Math.abs(herr) < LINE_STEER.kick * 0.4 || p.phaseTime - m.kickT > 1.0) m.kickT = undefined as unknown as number;
+          else p.set(0.5, Math.sign(herr));
+        }
+        return false;
+      },
+    },
+    ...lateFenders,
+    ...linesPhases(berth, o).slice(0, 2),
+    {
+      note: 'Festmacher sind dicht – Manöverleinen über Slip einholen',
+      timeout: 60,
+      tick: (p) => {
+        p.set(0, 0);
+        if (p.sim.crew.busy) return false;
+        const sl = slips();
+        if (!sl.length) return p.sim.crew.atHelm || (p.act({ k: 'helm' }), false);
+        for (const l of solo(sim) ? sl.slice(0, 1) : sl) p.act({ k: 'line', id: l.id, act: 'release' });
+        return false;
+      },
+    },
+    linesPhases(berth, o)[2],
+  ];
+}
+
+/** Abstimmung der Leinensteuerung (Rückwärts mit Manöverleinen) */
+export const LINE_STEER = { kx: -0.4, kh: 0.8, ease: 1, thrust: 0.45, kick: 0.12 };
+
+function moorAlongside(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams): Phase[] {
+  const fin = () => mooredPose(sim.yacht, berth, o);
+  const d = berth.pierDir;
+  const L = sim.yacht.model.cfg.hull.loa;
+  const s1 = () => {
+    const f = fin();
+    const fw = { x: Math.sin(f.psi), y: Math.cos(f.psi) };
+    return add(add(f.pos, d, -(4 + prm.offset)), fw, -1.4 * L);
+  };
+  const s2 = () => add(fin().pos, d, -2.0);
+  return [
+    travelPhase(s1, prm.cruise, 'Parallel zum Steg ansteuern, etwas Abstand halten'),
+    stopPhase(),
+    turnPhase(() => fin().psi, 'Parallel zum Steg ausrichten'),
+    {
+      note: 'Flach an die Lücke heranfahren und neben dem Liegeplatz aufstoppen',
+      timeout: 90,
+      tick: (p) => {
+        const a = s1();
+        const b = s2();
+        const left = p.followLine(a, b, prm.approach);
+        return left > -((p.u * p.u) / (2 * 0.25) + 0.3);
+      },
+    },
+    stopPhase('Aufstoppen'),
+    ...linesPhases(berth, o),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Ablegen
+// ---------------------------------------------------------------------------
+export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
+  const task = sim.task!;
+  if (task.goal.kind !== 'depart') return [];
+  const zoneC = centroid(task.goal.zone);
+  const berth = sim.targetBerth!;
+  const o: Orientation = task.startMoored ?? (berth.kind === 'box' ? 'bowToPier' : 'portSide');
+  const releaseAll = (keep?: (id: number) => boolean): Phase => ({
+    note: 'Leinen los',
+    timeout: 120,
+    tick: (p) => {
+      p.set(0, 0);
+      if (p.sim.crew.busy) return false;
+      const ls = p.sim.lines.lines.filter((l) => !keep?.(l.id));
+      if (!ls.length) return p.sim.crew.atHelm || (p.act({ k: 'helm' }), false);
+      for (const l of solo(sim) ? ls.slice(0, 1) : ls) p.act({ k: 'line', id: l.id, act: 'release' });
+      return false;
+    },
+  });
+  const toZone = (note: string): Phase[] => [
+    turnPhase(() => {
+      const g = gridFor(sim.harbor);
+      const path = g.path(sim.yacht.state.pos, zoneC, sim.yacht.model.cfg.hull.beam / 2 + 1.2);
+      const next = path && path.length > 1 ? path[1] : zoneC;
+      return hdg({ x: next.x - sim.yacht.state.pos.x, y: next.y - sim.yacht.state.pos.y });
+    }, 'Auf der Stelle Richtung Ausfahrt drehen', true),
+    travelPhase(() => zoneC, prm.cruise, note),
+  ];
+  if (berth.kind === 'box') {
+    const out = o === 'bowToPier' ? -1 : 1; // Fahrtrichtung aus der Box
+    return [
+      releaseAll(),
+      {
+        note: out < 0 ? 'Rückwärts gerade aus der Box' : 'Voraus aus der Box',
+        timeout: 90,
+        tick: (p) => {
+          const g = boxGeo(sim, berth, o, prm);
+          const a = add(g.final.pos, g.d, 2);
+          // solange das Boot noch zwischen den Dalben steckt: langsam (wenig Radeffekt), danach zügig
+          const inside = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) > -p.loa / 2 - 1;
+          const v = (inside ? DEPART_SLOW : prm.approach + 0.15) * out;
+          const left = p.followLine(a, g.stage, v, inside ? 0.1 : 0.3);
+          if (out < 0) {
+            // Radeffekt dreht das Heck weg: mit kurzem Gasstoß voraus und Ruder (Schraubenstrahl) gegenhalten
+            const err = wrapAngle(hdg(g.d) - p.psi);
+            const m = p.mem;
+            // bringt der Gasstoß nichts (Boot liegt an), eine Weile einfach weiter rückwärts
+            const suppressed = p.phaseTime < (m.noKickUntil ?? 0);
+            if (!suppressed && Math.abs(err) > (inside ? DEPART_KICK : 0.2)) {
+              if (m.kickFrom === undefined || p.phaseTime - (m.kickLast ?? 0) > 0.5) {
+                m.kickFrom = p.phaseTime;
+                m.kickErr = Math.abs(err);
+              }
+              m.kickLast = p.phaseTime;
+              if (p.phaseTime - m.kickFrom > 3 && Math.abs(err) > m.kickErr - 0.02) {
+                m.noKickUntil = p.phaseTime + 6;
+                m.kickFrom = undefined as unknown as number;
+              } else p.set(0.5, Math.sign(err));
+            }
+          }
+          return left > -1;
+        },
+      },
+      stopPhase('Im Fahrwasser aufstoppen'),
+      ...toZone('Durchs Fahrwasser zur Ausfahrt'),
+    ];
+  }
+  // längsseits: in die Vorspring eindampfen, dann rückwärts ablegen
+  let springId = -1;
+  const pierToPort = pierSide(o) === 'p';
+  return [
+    {
+      note: 'Alle Leinen bis auf die Vorspring los',
+      timeout: 120,
+      start: (p) => {
+        const spring = p.sim.lines.lines.find((l) => classifyLine('alongside', p.y, l) === 'fwdSpring');
+        springId = spring?.id ?? -1;
+      },
+      tick: (p) => releaseAll((id) => id === springId).tick(p),
+    },
+    {
+      note: 'Ballfender an den Bug auf der Stegseite – dort drückt der Bug beim Eindampfen gegen den Steg',
+      timeout: 40,
+      tick: (p) => {
+        p.set(0, 0);
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          const hull = p.y.model.cfg.hull;
+          // Bugschulter auf der Stegseite (Body-System: y > 0 = Steuerbord)
+          p.act({ k: 'ball', x: hull.loa / 2 - 1.2, y: (pierToPort ? -1 : 1) * hull.beam * 0.4 });
+        }
+        return !p.sim.crew.busy && p.sim.crew.atHelm && !!p.sim.fenders.ball && p.sim.time >= (p.sim.fenders.ball.readyAt ?? 0);
+      },
+    },
+    {
+      note: 'In die Vorspring eindampfen: Ruder zum Steg, langsam voraus – das Heck schwenkt ab',
+      timeout: 40,
+      tick: (p) => {
+        p.set(0.3, pierToPort ? -1 : 1);
+        const off = Math.abs(wrapAngle(p.psi - mooredPose(p.y, berth, o).psi));
+        return off > 0.45 || (p.phaseTime > 25 && off > 0.25);
+      },
+    },
+    {
+      note: 'Vorspring los und rückwärts vom Steg weg',
+      timeout: 40,
+      tick: (p) => {
+        if (!p.mem.sent) {
+          p.mem.sent = 1;
+          if (springId >= 0) p.act({ k: 'line', id: springId, act: 'release' });
+        }
+        if (p.sim.crew.busy) {
+          p.set(0, 0);
+          return false;
+        }
+        if (!p.sim.crew.atHelm) {
+          p.act({ k: 'helm' });
+          return false;
+        }
+        p.set(-0.45, 0);
+        if (!p.mem.t0) p.mem.t0 = p.phaseTime;
+        // weit genug vom Steg, dass das Drehen auf der Stelle nicht wieder dorthin treibt
+        const f = mooredPose(p.y, berth, o).pos;
+        const off = -dot({ x: p.pos.x - f.x, y: p.pos.y - f.y }, berth.pierDir);
+        return (p.phaseTime - p.mem.t0 > 6 && off > p.y.model.cfg.hull.beam + 4) || p.phaseTime - p.mem.t0 > 20;
+      },
+    },
+    stopPhase('Aufstoppen'),
+    ...toZone('Zur Ausfahrt'),
+  ];
+}
+
+/** Nur für Tests/Abstimmung: Einfahren in die Ziel-Box ab der aktuellen Lage. */
+export function boxEntryPhases(sim: Simulation, prm: PlanParams, underway: boolean): Phase[] {
+  const berth = sim.targetBerth!;
+  const task = sim.task;
+  const o: Orientation = (task?.goal.kind === 'moor' && task.goal.orientation) || 'bowToPier';
+  const sternIn = o === 'sternToPier';
+  const intoBox = (g: BoxGeo) => (sternIn ? hdg(g.d) + Math.PI : hdg(g.d));
+  const geo = () => boxGeo(sim, berth, o, prm);
+  if (sternIn && prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, []).slice(solo(sim) ? 4 : 3, solo(sim) ? 8 : 7);
+  return enterBox(geo, prm, sternIn, intoBox, underway);
+}

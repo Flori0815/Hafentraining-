@@ -29,6 +29,8 @@ import { findTask, nextTask } from './tasks/catalog';
 import { DIFFICULTY_LABEL, taskEnv, type TaskDef } from './tasks/types';
 import { TasksDialog, difficultyDots, starsText } from './ui/tasksDialog';
 import { YachtEditor } from './ui/yachtEditor';
+import { Replayer, type Recording } from './sim/recording';
+import { ghostPose, ghostTrack, loadSolution, loadSolutionIndex, solutionGrade, type SolutionIndex } from './solutions/library';
 
 // ---------------------------------------------------------------------------
 // Zustand laden
@@ -156,10 +158,20 @@ window.addEventListener('keydown', (e) => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   // Shift+↑/↓: direkt eingekuppelt im Standgas (nicht als gehaltene Gas-Taste werten)
   if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown')) {
+    takeOver();
     if (!e.repeat) setThrottle(k === 'arrowup' ? IDLE_LEVER : -IDLE_LEVER);
     return;
   }
   if (e.repeat && !['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ',', '.', 'x', 'y'].includes(k)) return;
+  // Vorführung der Musterlösung: Enter oder jede Steuer-/Decktaste übernimmt
+  if (assist?.mode === 'play' && !['p', 'r', 'v', 'k', 't', '?', '+', '-', 'escape', 'tab'].includes(k)) {
+    takeOver();
+    if (k === 'enter') {
+      // nicht zusätzlich einen fokussierten Button auslösen
+      e.preventDefault();
+      return;
+    }
+  }
   keys.add(k);
   switch (k) {
     case ' ':
@@ -680,6 +692,12 @@ function toggleForces(): void {
   $('btn-forces').classList.toggle('on', ia.showForces);
 }
 function restart(): void {
+  if (assist && activeTask) {
+    sim.reset({ cfg: assist.rec.yacht, env: taskEnv(activeTask) });
+    resetUi();
+    armAssist();
+    return;
+  }
   if (activeTask) sim.reset({ cfg: taskYacht(activeTask), env: taskEnv(activeTask) });
   else sim.reset({ cfg: yachtCfg, env: envSettings });
   resetUi();
@@ -687,6 +705,7 @@ function restart(): void {
 
 /** Bedienelemente und Anzeigen nach einem (Neu-)Start zurücksetzen. */
 function resetUi(): void {
+  assisted = false;
   setThrottle(0);
   setHelm(0);
   ia.selectedCleat = null;
@@ -708,6 +727,7 @@ function resetUi(): void {
 // Aufgaben
 // ---------------------------------------------------------------------------
 function startTask(t: TaskDef): void {
+  endAssist();
   activeTask = t;
   harbor = buildScenario(t.harbor);
   sim.setTask(t, harbor, taskYacht(t), taskEnv(t));
@@ -719,6 +739,7 @@ function startTask(t: TaskDef): void {
 }
 
 function startFreePlay(): void {
+  endAssist();
   activeTask = null;
   save('task', { id: null });
   harbor = buildScenario(load<{ id: string }>('scenario', { id: SCENARIOS[0].id }).id);
@@ -727,7 +748,140 @@ function startFreePlay(): void {
   restart();
 }
 
+// ---------------------------------------------------------------------------
+// Musterlösungen: vorführen (jederzeit übernehmen) oder mit Geisterboot nachfahren
+// ---------------------------------------------------------------------------
+interface Assist {
+  rec: Recording;
+  /** 'play': die Lösung fährt selbst · 'ghost': der Nutzer fährt, das Geisterboot zeigt die Lösung */
+  mode: 'play' | 'ghost';
+  track: Vec2[];
+  /** Besatzung vor dem Start der Musterlösung (wird danach wiederhergestellt) */
+  crewBefore: CrewMode;
+}
+let assist: Assist | null = null;
+/** Der laufende Versuch hatte Hilfe (Musterlösung/Geisterboot) – zählt nicht als Bestleistung */
+let assisted = false;
+let solutionIndex: SolutionIndex | null = null;
+let failNoteShown = false;
+loadSolutionIndex().then((ix) => {
+  solutionIndex = ix;
+  renderAssist();
+});
+
+async function startAssist(mode: Assist['mode']): Promise<void> {
+  const t = activeTask;
+  if (!t || !solutionIndex?.solutions[t.id]) return;
+  let rec: Recording;
+  try {
+    rec = await loadSolution(t.id);
+  } catch {
+    sim.addLog('Musterlösung konnte nicht geladen werden', 'warn');
+    return;
+  }
+  if (activeTask !== t) return;
+  (document.activeElement as HTMLElement | null)?.blur();
+  const crewBefore = assist?.crewBefore ?? sim.crewMode;
+  assist = { rec, mode, track: ghostTrack(rec), crewBefore };
+  sim.crewMode = rec.crew;
+  harbor = buildScenario(t.harbor);
+  sim.setTask(t, harbor, rec.yacht, taskEnv(t));
+  resetUi();
+  armAssist();
+  sim.paused = false;
+  $('btn-pause').textContent = '⏸ Pause';
+}
+
+/** Nach (Neu-)Start: Wiedergabe einhängen. */
+function armAssist(): void {
+  if (!assist) return;
+  assisted = true;
+  sim.replayer = null;
+  $('pb-note').textContent = '';
+  if (assist.mode === 'play') {
+    const r = new Replayer(assist.rec, true);
+    r.onNote = (text) => ($('pb-note').textContent = text);
+    sim.replayer = r;
+    failNoteShown = false;
+  }
+  renderAssist();
+}
+
+/** Selbst übernehmen: ab hier fährt der Nutzer, das Geisterboot zeigt weiter die Lösung. */
+function takeOver(): void {
+  if (assist?.mode !== 'play') return;
+  sim.replayer = null;
+  assist.mode = 'ghost';
+  sim.addLog('Selbst übernommen – das Geisterboot fährt die Musterlösung weiter', 'info');
+  renderAssist();
+}
+
+function endAssist(): void {
+  if (!assist) return;
+  sim.replayer = null;
+  sim.crewMode = assist.crewBefore;
+  assist = null;
+  renderer.ghost = null;
+  renderAssist();
+}
+
+function renderAssist(): void {
+  const info = activeTask ? (solutionIndex?.solutions[activeTask.id] ?? null) : null;
+  const grade = info ? solutionGrade(info) : null;
+  const sb = $<HTMLButtonElement>('btn-solution');
+  const gb = $<HTMLButtonElement>('btn-ghost');
+  const st = $('solution-state');
+  sb.hidden = !info;
+  gb.hidden = !info || grade === 'failed';
+  st.hidden = !info || grade === 'good';
+  st.className = `sol-state ${grade ?? ''}`;
+  if (info) {
+    const stars = `${'★'.repeat(info.stars)}${'☆'.repeat(3 - info.stars)}`;
+    const detail = `${formatTime(info.time)} · ${stars} · ${info.yacht}`;
+    sb.textContent = grade === 'failed' ? '▶ Autopilot-Versuch' : '▶ Musterlösung';
+    sb.title =
+      grade === 'failed'
+        ? `Der Autopilot löst die Aufgabe noch nicht – sein bester Versuch (${info.failure ?? ''})`
+        : `Musterlösung vorführen (${detail}) – jederzeit mit Enter oder einer Steuertaste selbst übernehmen`;
+    gb.title = `Selbst fahren, ein Geisterboot zeigt die Musterlösung (${detail})`;
+    st.textContent =
+      grade === 'failed'
+        ? `✘ Noch keine Musterlösung – der Autopilot scheitert: ${info.failure ?? '–'}`
+        : `⚠ Musterlösung noch nicht vorbildlich: ${stars}, ${info.contacts} Kontakt${info.contacts === 1 ? '' : 'e'} (${info.hardContacts} hart)`;
+  }
+  const bar = $('playback');
+  bar.hidden = !assist;
+  if (assist) {
+    const failed = !!assist.rec.failure;
+    $('pb-label').textContent =
+      assist.mode === 'ghost'
+        ? '👻 Geisterboot: Musterlösung nachfahren'
+        : failed
+          ? '⚠ Autopilot-Versuch (ungelöst)'
+          : '▶ Musterlösung läuft';
+    $('btn-takeover').hidden = assist.mode !== 'play';
+  }
+}
+
+$('btn-solution').addEventListener('click', () => startAssist('play'));
+$('btn-ghost').addEventListener('click', () => startAssist('ghost'));
+$('btn-takeover').addEventListener('click', takeOver);
+$('btn-pb-stop').addEventListener('click', () => {
+  endAssist();
+  restart();
+});
+// Bedienen während der Vorführung heißt: selbst übernehmen
+for (const id of ['ctl-throttle', 'ctl-helm', 'ctl-steer', 'ctl-ease']) $(id).addEventListener('pointerdown', takeOver, { capture: true });
+document.querySelector('.helm-controls')?.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('button')) takeOver();
+}, { capture: true });
+document.querySelector('.panel')?.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b && !b.closest('.task-btns')) takeOver();
+}, { capture: true });
+
 const tasksDialog = new TasksDialog(startTask, startFreePlay, () => activeTask?.id ?? null);
+tasksDialog.solutionGrade = (id) => (solutionIndex?.solutions[id] ? solutionGrade(solutionIndex.solutions[id]) : null);
 $('btn-tasks').addEventListener('click', () => tasksDialog.open());
 $('btn-tasks-panel').addEventListener('click', () => tasksDialog.open());
 $('btn-next-task').addEventListener('click', () => {
@@ -896,6 +1050,7 @@ function renderTaskHeader(): void {
   $('task-target').textContent =
     goal?.kind === 'depart' ? `Ziel: ablegen → ${goal.zoneLabel}` : `Ziel: ${sim.targetBerth?.label ?? '–'}`;
   $('btn-next-task').hidden = !(t && nextTask(t.id));
+  renderAssist();
 }
 const MODE_LABEL: Record<LineMode, string> = { hand: 'Hand', heave: 'Holen', ease: 'Fieren', cleated: 'Belegt' };
 
@@ -1055,9 +1210,9 @@ function renderPanel(): void {
   $('st-impact').textContent = `${s.maxImpactKn.toFixed(1)} kn`;
   if (s.completed && !bannerShown) {
     bannerShown = true;
-    const newBest = s.result ? addResult(s.result) : false;
+    const newBest = s.result && !assisted ? addResult(s.result) : false;
     const b = $('banner');
-    b.textContent = '⚓ ' + s.message + (newBest ? ' · Neue Bestleistung!' : '');
+    b.textContent = '⚓ ' + s.message + (newBest ? ' · Neue Bestleistung!' : assisted ? ' · mit Musterlösung (nicht gewertet)' : '');
     const next = activeTask && nextTask(activeTask.id);
     if (next) {
       const btn = document.createElement('button');
@@ -1102,6 +1257,15 @@ function frame(now: number): void {
     sim.advance(dt);
   }
   checkBounds();
+  if (assist) {
+    if (assist.rec.failure && !failNoteShown && sim.replayer && sim.stepCount >= assist.rec.steps) {
+      failNoteShown = true;
+      $('pb-note').textContent = `Hier gibt der Autopilot auf: ${assist.rec.failure}. Ideen für eine bessere Strategie?`;
+      sim.addLog(`Autopilot-Versuch endet: ${assist.rec.failure}`, 'warn');
+    }
+    const g = ghostPose(assist.rec, sim.stepCount);
+    renderer.ghost = g && { pose: g, outline: sim.yacht.model.outline, track: assist.track, own: assist.mode === 'play' };
+  }
   renderer.render(sim, ia, dt);
   panelTimer += dt;
   if (panelTimer > 0.1) {

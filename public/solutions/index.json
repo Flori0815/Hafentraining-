@@ -1,0 +1,575 @@
+{
+ "physics": "r1-9619ce67",
+ "solutions": {
+  "ablegen-achterspring": {
+   "solved": false,
+   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
+   "time": 323.5,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-box": {
+   "solved": true,
+   "time": 145.6166666666164,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-box-flaute": {
+   "solved": true,
+   "time": 142.29999999995275,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-box-gegenwind": {
+   "solved": true,
+   "time": 132.42499999996173,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-box-strom": {
+   "solved": true,
+   "time": 169.27916666659488,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-enge-box": {
+   "solved": false,
+   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
+   "time": 90.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-heck-flaute": {
+   "solved": true,
+   "time": 151.09166666661142,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-heck-gegenwind": {
+   "solved": true,
+   "time": 157.98749999993848,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-laengsseits-ablandig": {
+   "solved": false,
+   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
+   "time": 317.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-laengsseits-flaute": {
+   "solved": true,
+   "time": 111.06249999998116,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-laengsseits-stb": {
+   "solved": true,
+   "time": 111.3833333333142,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-langkieler-box": {
+   "solved": true,
+   "time": 186.68749999991238,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Langkiel)"
+  },
+  "ablegen-langkieler-luecke-b": {
+   "solved": false,
+   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
+   "time": 328.7,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Langkiel)"
+  },
+  "ablegen-luecke-b": {
+   "solved": true,
+   "time": 153.99583333327544,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-seitenwind": {
+   "solved": false,
+   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
+   "time": 90.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-strom-laengsseits": {
+   "solved": true,
+   "time": 119.64583333330668,
+   "stars": 1,
+   "contacts": 7,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-sturm-box": {
+   "solved": false,
+   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
+   "time": 90.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-sued-box": {
+   "solved": true,
+   "time": 165.36666666659843,
+   "stars": 2,
+   "contacts": 2,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "ablegen-vorspring": {
+   "solved": true,
+   "time": 124.3583333333024,
+   "stars": 1,
+   "contacts": 8,
+   "hardContacts": 3,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-brise-vorn": {
+   "solved": false,
+   "failure": "Phase 1 abgebrochen",
+   "time": 324.3,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-eng": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-flaute": {
+   "solved": true,
+   "time": 141.97083333328638,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-rueckenwind": {
+   "solved": true,
+   "time": 151.27499999994458,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-rueckwaerts": {
+   "solved": false,
+   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
+   "time": 398.6,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-seitenwind": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-starkwind": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-stroemung": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-sturm-rueckwaerts": {
+   "solved": false,
+   "failure": "Phase 1 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
+   "time": 240,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "box-sued-rueckwaerts": {
+   "solved": false,
+   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
+   "time": 406.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-ablegen-auflandig": {
+   "solved": false,
+   "failure": "Phase 7 (Zur Ausfahrt) Zeitlimit",
+   "time": 381.8,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-ablegen-box": {
+   "solved": true,
+   "time": 163.2374999999337,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-ablegen-box-wind": {
+   "solved": true,
+   "time": 189.46666666657651,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-ablegen-laengsseits": {
+   "solved": true,
+   "time": 156.0666666666069,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-ablegen-sturm": {
+   "solved": false,
+   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
+   "time": 127.5,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-box-flaute": {
+   "solved": true,
+   "time": 278.99999999982845,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-box-seitenwind": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-laengsseits-ablandig": {
+   "solved": false,
+   "failure": "Phase 4 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
+   "time": 301.3,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-laengsseits-flaute": {
+   "solved": true,
+   "time": 280.3958333331605,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "einhand-manoeverleinen-box": {
+   "solved": false,
+   "failure": "Phase 7 (Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest) Zeitlimit",
+   "time": 236.9,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "eng-ablegen": {
+   "solved": true,
+   "time": 115.0083333333109,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "eng-ablegen-boeig": {
+   "solved": true,
+   "time": 287.2333333331543,
+   "stars": 1,
+   "contacts": 8,
+   "hardContacts": 3,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "eng-box-vorwaerts": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "eng-rueckwaerts-seitenwind": {
+   "solved": false,
+   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
+   "time": 390.7,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-ablandig": {
+   "solved": false,
+   "failure": "Phase 2 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
+   "time": 240.1,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-auflandig": {
+   "solved": true,
+   "time": 92.77916666666445,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-flaute": {
+   "solved": true,
+   "time": 107.4208333333178,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-stb": {
+   "solved": true,
+   "time": 119.19583333330709,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "laengsseits-strom-achtern": {
+   "solved": true,
+   "time": 113.49999999997894,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "langkieler-box": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Langkiel)"
+  },
+  "langkieler-luecke-b": {
+   "solved": true,
+   "time": 123.78749999996958,
+   "stars": 2,
+   "contacts": 1,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Langkiel)"
+  },
+  "luecke-b": {
+   "solved": true,
+   "time": 112.39583333331328,
+   "stars": 2,
+   "contacts": 2,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "luecke-b-ablandig": {
+   "solved": false,
+   "failure": "Phase 2 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
+   "time": 240.1,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-ablegen-einhand": {
+   "solved": false,
+   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
+   "time": 127.5,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-ablegen-g1": {
+   "solved": true,
+   "time": 147.58749999994794,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-ablegen-g2-bug": {
+   "solved": true,
+   "time": 208.729166666559,
+   "stars": 2,
+   "contacts": 2,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-ablegen-g2-heck": {
+   "solved": false,
+   "failure": "Phase 5 (Durchs Fahrwasser zur Ausfahrt) Zeitlimit",
+   "time": 322.2,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-einhand-g1": {
+   "solved": false,
+   "failure": "Phase 4 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
+   "time": 295.7,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "solo",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-g1-vorwaerts": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-g2-rueckwaerts": {
+   "solved": false,
+   "failure": "Phase 4 (Vor den Dalben genau auf die Mitte der Box ausrichten) Zeitlimit",
+   "time": 481.3,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "seiten-g2-wahl": {
+   "solved": false,
+   "failure": "Zeitlimit",
+   "time": 600,
+   "stars": 0,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  }
+ }
+}

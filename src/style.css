@@ -657,6 +657,7 @@ details summary {
 }
 .task-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -846,4 +847,60 @@ table.bench .src a {
 #bench-box figcaption {
   font-size: 11px;
   color: var(--muted);
+}
+
+/* Musterlösung: Vorführung / Geisterboot */
+.playback {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(66, 52, 6, 0.92);
+  border: 1px solid #facc15;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  max-width: min(560px, calc(100% - 32px));
+  text-align: center;
+  pointer-events: auto;
+}
+.playback .pb-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.playback .pb-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  min-height: 1em;
+}
+.playback .pb-note:empty {
+  display: none;
+}
+/* Ergebnis-Banner unter die Leiste der Musterlösung schieben */
+.playback:not([hidden]) + .banner {
+  top: 100px;
+}
+.tag.tag-solution {
+  border-color: #facc15;
+  color: #fde68a;
+}
+.tag.tag-sol-weak {
+  border-color: #fb923c;
+  color: #fdba74;
+}
+.tag.tag-sol-failed {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+.sol-state {
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+.sol-state.weak {
+  color: #fdba74;
+}
+.sol-state.failed {
+  color: #fca5a5;
 }
