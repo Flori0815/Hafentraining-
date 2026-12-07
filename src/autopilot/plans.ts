@@ -114,6 +114,8 @@ export interface PlanParams {
   stageArc?: number;
   /** Ablegen rückwärts gegen viel Wind: ohne Halt im Rückwärtsfahren das Heck herumdrehen (eigene Fahrt ablegen-sturm-box) */
   departRoll?: boolean;
+  /** Aufstopp-Punkt vor der Box so viele Meter gegen den Versatz längs der Gasse vorhalten */
+  stageLead?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -1021,9 +1023,15 @@ function pilesOf(sim: Simulation, berth: Berth): Record<'p' | 's', string> {
  * einer Mauer: geradeaus käme der Bug an die Mauer, bevor das Boot am Punkt ist).
  */
 function stageApproach(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, heading: () => number, turnNote: string): Phase[] {
+  // Aufstopp-Punkt gegen den Versatz (Wind/Strom längs der Gasse) vorhalten: beim Drehen treibt das Boot zurück
+  const stage = () => {
+    const g = geo();
+    const up = prm.stageLead ? upstreamDir(sim, g) : null;
+    return up ? add(g.stage, up, prm.stageLead!) : g.stage;
+  };
   if (!prm.stageArc)
     return [
-      travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
+      travelPhase(stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
       stopPhase('Vor der Box aufstoppen'),
       turnPhase(heading, turnNote, true),
     ];
@@ -1034,7 +1042,7 @@ function stageApproach(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, head
   const fwd = (h: number) => ({ x: Math.sin(h), y: Math.cos(h) });
   let arc: Vec2[] = [];
   const build = (): Vec2 => {
-    const T = geo().stage;
+    const T = stage();
     const h = heading();
     const grid = gridFor(sim.harbor);
     const pos = sim.yacht.state.pos;
