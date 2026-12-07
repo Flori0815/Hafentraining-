@@ -112,6 +112,8 @@ export interface PlanParams {
   uturnSide?: number;
   /** vor die Box im Viertelkreis mit diesem Radius [m] einschwenken statt auf der Stelle zu drehen; 0 = aus */
   stageArc?: number;
+  /** Ablegen rückwärts gegen viel Wind: ohne Halt im Rückwärtsfahren das Heck herumdrehen (eigene Fahrt ablegen-sturm-box) */
+  departRoll?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -195,7 +197,7 @@ function turnPhase(heading: () => number, note?: string, loose = false): Phase {
 }
 
 /** Der Bahn zum Punkt folgen (Weg aus der Hafenplanung). */
-function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed = 0): Phase {
+function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed = 0, rolling = false): Phase {
   let path: Vec2[] | null = null;
   let astern = false;
   return {
@@ -208,7 +210,8 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed
       // Heck voran gegen viel Wind: rückwärts ist der Kurs stabil, der Bug fällt nicht ab
       astern = sternFirst(p.sim, path);
       if (astern) p.note('Gegen den Wind Heck voran: rückwärts ist der Kurs stabil, der Bug fällt nicht ab');
-      p.mem.turned = astern ? 0 : 1;
+      // `rolling`: das Boot fährt schon rückwärts (aus der Box) – das Heck im Rückwärtsfahren herumdrehen, nicht auf der Stelle
+      p.mem.turned = astern && !rolling ? 0 : 1;
     },
     tick: (p) => {
       if (astern && !p.mem.turned) {
@@ -1795,7 +1798,15 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
       },
       // rückwärts raus und gegen viel Wind weiter Heck voran: nicht aufstoppen und drehen, gleich im Bogen weiter
       ...(out < 0 && astern0()
-        ? [travelPhase(() => zoneC, prm.cruise, 'Ohne langes Aufstoppen das Heck zur Ausfahrt drehen und Heck voran gegen den Wind weiter')]
+        ? [
+            travelPhase(
+              () => zoneC,
+              prm.cruise,
+              prm.departRoll ? 'Mit voller Kraft rückwärts weiter, das Heck im Bogen zur Ausfahrt drehen' : 'Ohne langes Aufstoppen das Heck zur Ausfahrt drehen und Heck voran gegen den Wind weiter',
+              0,
+              !!prm.departRoll,
+            ),
+          ]
         : [stopPhase('Im Fahrwasser aufstoppen'), ...toZone('Durchs Fahrwasser zur Ausfahrt')]),
     ];
   }
