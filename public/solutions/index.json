@@ -228,12 +228,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-starkwind": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 400.2999999997181,
+   "stars": 1,
+   "contacts": 5,
+   "hardContacts": 3,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -510,12 +509,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-einhand-g1": {
-   "solved": false,
-   "failure": "Phase 4 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
-   "time": 295.7,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 358.79999999975587,
+   "stars": 1,
+   "contacts": 13,
+   "hardContacts": 6,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
