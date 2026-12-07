@@ -1,0 +1,121 @@
+# Verteiltes Training des Autopiloten: die Strategie-Läufe (Aufgabe × Strategie)
+# werden reihum auf bis zu 20 Runner verteilt, ein letzter Job sammelt die
+# Ergebnisse ein, übernimmt bessere Musterlösungen, schreibt Tipps und Übersichten
+# und legt alles auf einen eigenen Branch (training/<lauf>). Von dort per PR übernehmen.
+name: Training
+
+on:
+  workflow_dispatch:
+    inputs:
+      auswahl:
+        description: 'Aufgaben: ungelöst | unvollkommen | alle | Aufgaben-IDs (mit Leerzeichen)'
+        default: 'ungelöst'
+      fahrten:
+        description: 'Fahrten je Strategie'
+        default: '60'
+      runner:
+        description: 'Runner parallel (höchstens 20)'
+        default: '16'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: training
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.plan.outputs.ids }}
+      parts: ${{ steps.plan.outputs.parts }}
+      n: ${{ steps.plan.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: plan
+        env:
+          AUSWAHL: ${{ inputs.auswahl }}
+          RUNNER: ${{ inputs.runner }}
+        run: |
+          plan=$(npx vite-node scripts/training-plan.ts "$AUSWAHL" "$RUNNER")
+          echo "$plan"
+          echo "ids=$(echo "$plan" | jq -r .ids)" >> "$GITHUB_OUTPUT"
+          echo "parts=$(echo "$plan" | jq -c .parts)" >> "$GITHUB_OUTPUT"
+          echo "n=$(echo "$plan" | jq -r .n)" >> "$GITHUB_OUTPUT"
+          echo "### Training: $(echo "$plan" | jq -r .runs) Strategie-Läufe auf $(echo "$plan" | jq -r .n) Runnern" >> "$GITHUB_STEP_SUMMARY"
+          echo "$(echo "$plan" | jq -r .ids)" >> "$GITHUB_STEP_SUMMARY"
+
+  train:
+    needs: plan
+    if: needs.plan.outputs.ids != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Trainieren (Teil ${{ matrix.part }})
+        env:
+          IDS: ${{ needs.plan.outputs.ids }}
+          FAHRTEN: ${{ inputs.fahrten }}
+        run: |
+          mkdir -p out
+          # shellcheck disable=SC2086
+          npx vite-node scripts/strategies.ts --budget "$FAHRTEN" --part ${{ matrix.part }}/${{ needs.plan.outputs.n }} --emit out/teil-${{ matrix.part }}.json $IDS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teil-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+
+  collect:
+    needs: [plan, train]
+    if: always() && needs.plan.outputs.ids != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: teil-*
+          path: teile
+      - name: Ergebnisse einsammeln
+        run: npx vite-node scripts/strategies.ts --collect teile | tee einsammeln.log
+      - name: Prüfen (Musterlösungen spielen ab)
+        run: npm test
+      - name: Auf Branch training/${{ github.run_id }} ablegen
+        run: |
+          if git diff --quiet; then
+            echo "Keine Änderungen." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "training/${{ github.run_id }}"
+          git add -A public/solutions docs/strategien src/tasks/tips.generated.ts
+          git commit -m "Training: ${{ inputs.auswahl }}, ${{ inputs.fahrten }} Fahrten je Strategie"
+          git push origin "training/${{ github.run_id }}"
+          {
+            echo "### Ergebnis"
+            echo '```'
+            tail -n 5 einsammeln.log
+            echo '```'
+            echo "Branch: training/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"
