@@ -1,6 +1,6 @@
 # Strategien im Vergleich
 
-Je Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis 30 Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.
+Je Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis 40 Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.
 
 | Aufgabe | Strategien | Tipps |
 |---|---|---|
@@ -30,7 +30,7 @@ Je Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis 30 Fahrten). 
 | box-rueckwaerts | Radeffekt nutzen und Manöverleinen über die Dalben: ★★☆ 230 s<br>Manöverleinen über die Dalben ins Cockpit: ✘<br>Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Radeffekt nutzen: ✘ | – |
 | box-seitenwind | Achterleinen über die Mittschiffsklampen auf die Winschen: ★★☆ 237 s<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Hineingleiten, Leinen im Vorbeifahren: ✘<br>Von Luv hineingleiten: ✘<br>Aufstoppen, ausrichten, langsam einfahren: ✘<br>In Luv aufstoppen und vor die Box versetzen lassen: ✘ | – |
 | box-starkwind | Aufstoppen, ausrichten, langsam einfahren: ✘<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Hineingleiten, Leinen im Vorbeifahren: ✘<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘<br>In Luv aufstoppen und vor die Box versetzen lassen: ✘<br>Von Luv hineingleiten: ✘<br>Heck voran gegen viel Wind: ✘ | – |
-| box-stroemung | Aufstoppen, ausrichten, langsam einfahren: ✘<br>Hineingleiten, Leinen im Vorbeifahren: ✘<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘<br>Von Luv hineingleiten: ✘ | – |
+| box-stroemung | Achterleinen über die Mittschiffsklampen auf die Winschen: ★☆☆ 202 s<br>Gegen den Strom um die Dalbe eindrehen: ★☆☆ 242 s<br>In der Gasse wenden, gegen den Strom einfahren: ★☆☆ 257 s<br>Von Luv anfahren, Bug in den Wind vorhalten: ★☆☆ 238 s<br>Von Luv hineingleiten: ★☆☆ 254 s<br>Hineingleiten, Leinen im Vorbeifahren: ★☆☆ 280 s<br>Aufstoppen, ausrichten, langsam einfahren: ✘ | – |
 | box-sturm-rueckwaerts | Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Manöverleinen über die Dalben ins Cockpit: ✘<br>Heck in den Wind: ✘<br>Radeffekt nutzen und Manöverleinen über die Dalben: ✘<br>Radeffekt nutzen: ✘<br>Heck voran gegen viel Wind: ✘ | – |
 | box-sued-rueckwaerts | Manöverleinen über die Dalben ins Cockpit: ✘<br>Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Radeffekt nutzen und Manöverleinen über die Dalben: ✘<br>Heck in den Wind: ✘<br>Radeffekt nutzen: ✘ | – |
 | einhand-ablegen-auflandig | In die Vorspring eindampfen, Heck ausdrehen: ★☆☆ 210 s<br>In die Achterspring eindampfen, Bug ausdrehen: ✘ | – |

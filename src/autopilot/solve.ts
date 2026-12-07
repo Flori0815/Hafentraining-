@@ -75,7 +75,7 @@ function goalDistance(sim: Simulation): number {
 /** Eine Fahrt mit festen Parametern. */
 export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void): Attempt {
   // Windbewusstsein für diese Fahrt
-  Object.assign(WIND, { helm: params.windHelm ?? 0, crab: params.windCrab ?? 0, ki: params.windKi ?? 0, thruster: params.thruster ? 1 : 0 });
+  Object.assign(WIND, { helm: params.windHelm ?? 0, crab: params.windCrab ?? 0, ki: params.windKi ?? 0, thruster: params.thruster ? 1 : 0, current: params.currentCrab ?? 0 });
   ASTERN_WIND.minKn = params.asternWind ?? 0;
   const sim = simForTask(t);
   const d0 = goalDistance(sim) || 1;
