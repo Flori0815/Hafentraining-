@@ -1,6 +1,6 @@
 # Strategien im Vergleich
 
-Je Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis 40 Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.
+Je Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis 60 Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.
 
 | Aufgabe | Strategien | Tipps |
 |---|---|---|
