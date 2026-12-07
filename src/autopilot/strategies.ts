@@ -85,9 +85,9 @@ export const STRATEGIES: Strategy[] = [
     name: 'In Luv aufstoppen und vor die Box versetzen lassen',
     situation: 'box-bug',
     when: 'kräftiger Seitenwind',
-    how: 'In Luv vor der Box aufstoppen, Bug zur Box und etwas in den Wind. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Dann mit Vorhalt hinein.',
+    how: 'Weit in Luv vor der Box aufstoppen, Bug zur Box. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Früh genug hinein – das Boot treibt weiter. Fällt der Bug trotz Hartruder ab: kräftiger Gasstoß, der Schraubenstrahl aufs Ruder dreht ihn zurück.',
     source: 'eigene Fahrt (box-seitenwind)',
-    params: { drift: true, windHelm: 1, windCrab: 1 },
+    params: { drift: true, windHelm: 1, windCrab: 1, driftDist: 16, driftLead: 8, glideKick: 0.9 },
     minWind: 8,
   },
   {
@@ -171,6 +171,16 @@ export const STRATEGIES: Strategy[] = [
     how: 'Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.',
     source: 'YACHT (Mittelspring), eigene Fahrt (laengsseits-ablandig)',
     params: { midSpring: true },
+  },
+  {
+    id: 'laengs-ohne-halt',
+    name: 'Ohne Aufstoppen mit Vorhalt in den Anlauf',
+    situation: 'laengsseits',
+    when: 'ablandiger Wind',
+    how: 'Nicht vor der Lücke aufstoppen und auf der Stelle drehen – ein stehendes Boot treibt sofort vom Steg weg. Mit Fahrt parallel in den Anlauf, den Bug etwas zum Steg vorhalten (die Abdrift ausgleichen), erst neben dem Liegeplatz aufstoppen.',
+    source: 'Analyse der Autopilot-Fahrten laengsseits-ablandig (beim Aufstoppen und Drehen 10 m vom Steg weg versetzt)',
+    params: { rolling: true, windCrab: 1, windHelm: 1 },
+    minWind: 8,
   },
   // ---------------------------------------------------------------- Ablegen aus der Box
   {

@@ -344,6 +344,13 @@ export class Pilot {
     this.set(this.speedLever(astern ? -vv : vv), this.trackHelm(t, xte, astern ? -kappa : kappa, astern));
     const last = segs[segs.length - 1];
     const past = (this.pos.x - end.x) * last.t.x + (this.pos.y - end.y) * last.t.y > 0;
+    if (brakeAtEnd && past && toEnd >= 1.2) {
+      // seitlich am Ende vorbei (Wind, Strom): nicht der verlängerten Bahn folgen, sondern zurück zum Endpunkt –
+      // nah dran genügt das als angekommen
+      if (toEnd < 3) return true;
+      const back = { x: (end.x - this.pos.x) / toEnd, y: (end.y - this.pos.y) / toEnd };
+      this.set(this.speedLever(astern ? -0.4 : 0.4), this.trackHelm(back, 0, 0, astern));
+    }
     return toEnd < 1.2 || (!brakeAtEnd && past);
   }
 }
