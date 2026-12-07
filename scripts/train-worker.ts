@@ -3,6 +3,10 @@
 import { writeFileSync } from 'node:fs';
 import { TASKS } from '../src/tasks/catalog';
 import { train } from '../src/autopilot/train';
+import { STUCK } from '../src/autopilot/pilot';
+
+// festgefahrene Fahrten nach 60 s ohne Bewegung beenden (spart viel Rechenzeit); STUCK=0 schaltet es ab
+STUCK.after = Number(process.env.STUCK ?? 60);
 
 const [id, budget, out, fixedJson] = process.argv.slice(2);
 const t = TASKS.find((x) => x.id === id);

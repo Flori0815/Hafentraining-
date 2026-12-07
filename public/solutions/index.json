@@ -534,22 +534,20 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-g2-rueckwaerts": {
-   "solved": false,
-   "failure": "Phase 4 (Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest) Zeitlimit",
-   "time": 285.7,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 311.9458333331318,
+   "stars": 1,
+   "contacts": 7,
+   "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-g2-wahl": {
-   "solved": false,
-   "failure": "Phase 1 (Durchs Fahrwasser vor die Box – ruhig und mittig) Zeitlimit",
-   "time": 240,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 272.0791666665014,
+   "stars": 1,
+   "contacts": 10,
+   "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   }
