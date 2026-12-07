@@ -57,6 +57,29 @@ export const TIPS: Record<string, TaskTip[]> = {
       "time": 115
     }
   ],
+  "ablegen-seitenwind": [
+    {
+      "strategy": "ab-box-luv",
+      "name": "Luv-Leinen halten, zügig rückwärts raus",
+      "how": "Lee-Leinen zuerst los. Die Luv-Dalbenleine dichtholen, die Luv-Vorleine dosiert fieren und kurz festhalten, wenn der Bug abfällt – so bleibt das Boot in Luv. Dann kräftig rückwärts (kein langsames Herumtasten, erst mit Fahrt wirkt das Ruder), die Dalbenleine los, bevor das Heck die Dalbe passiert, die Vorleine, wenn der Bug frei ist. Gegen den Wind in der Gasse Heck voran mit viel Gas weiter.",
+      "stars": 3,
+      "time": 157
+    },
+    {
+      "strategy": "fw-heck-voran",
+      "name": "Heck voran gegen viel Wind",
+      "how": "Rückwärts gegen den Wind fahren: Das Heck zeigt stabil in den Wind, der Bug fällt nicht unkontrolliert ab.",
+      "stars": 2,
+      "time": 150
+    },
+    {
+      "strategy": "ab-box-gerade",
+      "name": "Langsam gerade rückwärts heraus",
+      "how": "Bugleinen los, langsam rückwärts; solange das Boot zwischen den Dalben steckt, den Radeffekt mit kurzen Gasstößen voraus und Ruder abfangen. Heckleinen erst los, wenn das Heck frei ist.",
+      "stars": 2,
+      "time": 188
+    }
+  ],
   "box-brise-vorn": [
     {
       "strategy": "box-luv",
@@ -170,6 +193,22 @@ export const TIPS: Record<string, TaskTip[]> = {
       "how": "Alle Leinen bis auf die Vorspring los, Ballfender an den Bug, Ruder zum Steg und langsam voraus eindampfen – das Heck schwenkt ab. Dann Spring los und rückwärts vom Steg weg.",
       "stars": 2,
       "time": 152
+    }
+  ],
+  "einhand-ablegen-sturm": [
+    {
+      "strategy": "fw-heck-voran",
+      "name": "Heck voran gegen viel Wind",
+      "how": "Rückwärts gegen den Wind fahren: Das Heck zeigt stabil in den Wind, der Bug fällt nicht unkontrolliert ab.",
+      "stars": 2,
+      "time": 160
+    },
+    {
+      "strategy": "ab-box-gerade",
+      "name": "Langsam gerade rückwärts heraus",
+      "how": "Bugleinen los, langsam rückwärts; solange das Boot zwischen den Dalben steckt, den Radeffekt mit kurzen Gasstößen voraus und Ruder abfangen. Heckleinen erst los, wenn das Heck frei ist.",
+      "stars": 2,
+      "time": 164
     }
   ],
   "einhand-laengsseits-flaute": [

@@ -137,8 +137,12 @@ export class Pilot {
     const w = -u;
     if (w > s + 0.35) return 0.45;
     if (w > s + 0.06) return 0;
+    if (this.asternPower) return -clamp(0.45 + 1.2 * Math.max(0, s - w), IDLE_LEVER, 1);
     return -clamp(0.3 + 0.5 * Math.max(0, s - w), IDLE_LEVER, 0.8);
   }
+
+  /** Heck voran gegen viel Wind: rückwärts kräftiger Gas geben – erst mit Fahrt wirkt das Ruder gegen den Radeffekt */
+  asternPower = false;
 
   /** Ruder für Kurs h voraus (bzw. achteraus: Ruder wirkt umgekehrt). */
   helmFor(h: number, astern = false): number {
@@ -340,6 +344,13 @@ export class Pilot {
     this.set(this.speedLever(astern ? -vv : vv), this.trackHelm(t, xte, astern ? -kappa : kappa, astern));
     const last = segs[segs.length - 1];
     const past = (this.pos.x - end.x) * last.t.x + (this.pos.y - end.y) * last.t.y > 0;
+    if (brakeAtEnd && past && toEnd >= 1.2) {
+      // seitlich am Ende vorbei (Wind, Strom): nicht der verlängerten Bahn folgen, sondern zurück zum Endpunkt –
+      // nah dran genügt das als angekommen
+      if (toEnd < 3) return true;
+      const back = { x: (end.x - this.pos.x) / toEnd, y: (end.y - this.pos.y) / toEnd };
+      this.set(this.speedLever(astern ? -0.4 : 0.4), this.trackHelm(back, 0, 0, astern));
+    }
     return toEnd < 1.2 || (!brakeAtEnd && past);
   }
 }

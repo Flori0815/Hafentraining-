@@ -85,9 +85,9 @@ export const STRATEGIES: Strategy[] = [
     name: 'In Luv aufstoppen und vor die Box versetzen lassen',
     situation: 'box-bug',
     when: 'kräftiger Seitenwind',
-    how: 'In Luv vor der Box aufstoppen, Bug zur Box und etwas in den Wind. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Dann mit Vorhalt hinein.',
+    how: 'Weit in Luv vor der Box aufstoppen, Bug zur Box. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Früh genug hinein – das Boot treibt weiter. Fällt der Bug trotz Hartruder ab: kräftiger Gasstoß, der Schraubenstrahl aufs Ruder dreht ihn zurück.',
     source: 'eigene Fahrt (box-seitenwind)',
-    params: { drift: true, windHelm: 1, windCrab: 1 },
+    params: { drift: true, windHelm: 1, windCrab: 1, driftDist: 16, driftLead: 8, glideKick: 0.9 },
     minWind: 8,
   },
   {
@@ -172,6 +172,16 @@ export const STRATEGIES: Strategy[] = [
     source: 'YACHT (Mittelspring), eigene Fahrt (laengsseits-ablandig)',
     params: { midSpring: true },
   },
+  {
+    id: 'laengs-ohne-halt',
+    name: 'Ohne Aufstoppen mit Vorhalt in den Anlauf',
+    situation: 'laengsseits',
+    when: 'ablandiger Wind',
+    how: 'Nicht vor der Lücke aufstoppen und auf der Stelle drehen – ein stehendes Boot treibt sofort vom Steg weg. Mit Fahrt parallel in den Anlauf, den Bug etwas zum Steg vorhalten (die Abdrift ausgleichen), erst neben dem Liegeplatz aufstoppen.',
+    source: 'Analyse der Autopilot-Fahrten laengsseits-ablandig (beim Aufstoppen und Drehen 10 m vom Steg weg versetzt)',
+    params: { rolling: true, windCrab: 1, windHelm: 1 },
+    minWind: 8,
+  },
   // ---------------------------------------------------------------- Ablegen aus der Box
   {
     id: 'ab-box-gerade',
@@ -181,6 +191,16 @@ export const STRATEGIES: Strategy[] = [
     how: 'Bugleinen los, langsam rückwärts; solange das Boot zwischen den Dalben steckt, den Radeffekt mit kurzen Gasstößen voraus und Ruder abfangen. Heckleinen erst los, wenn das Heck frei ist.',
     source: 'Lehrbücher, YACHT „6 Schritte in die Box“',
     params: {},
+  },
+  {
+    id: 'ab-box-luv',
+    name: 'Luv-Leinen halten, zügig rückwärts raus',
+    situation: 'ablegen-box',
+    when: 'Seitenwind, Starkwind',
+    how: 'Lee-Leinen zuerst los. Die Luv-Dalbenleine dichtholen, die Luv-Vorleine dosiert fieren und kurz festhalten, wenn der Bug abfällt – so bleibt das Boot in Luv. Dann kräftig rückwärts (kein langsames Herumtasten, erst mit Fahrt wirkt das Ruder), die Dalbenleine los, bevor das Heck die Dalbe passiert, die Vorleine, wenn der Bug frei ist. Gegen den Wind in der Gasse Heck voran mit viel Gas weiter.',
+    source: 'Aufgaben-Einweisung „Ablegen bei Seitenwind“, eigene Fahrt (ablegen-sturm-box: Lee zuerst los, Luvleinen gearbeitet, 100 % rückwärts)',
+    params: { departLuv: true, departSpeed: 1.6, departKick: false, asternWind: 12 },
+    minWind: 12,
   },
   // ---------------------------------------------------------------- Ablegen längsseits
   {
