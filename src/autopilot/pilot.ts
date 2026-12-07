@@ -144,6 +144,9 @@ export class Pilot {
   /** Heck voran gegen viel Wind: rückwärts kräftiger Gas geben – erst mit Fahrt wirkt das Ruder gegen den Radeffekt */
   asternPower = false;
 
+  /** Anteil des Strom-Vorhalts (kurz vor den Dalben 0: gerade hinein, die Box ist kaum breiter als das Boot) */
+  crabScale = 1;
+
   /** Ruder für Kurs h voraus (bzw. achteraus: Ruder wirkt umgekehrt). */
   helmFor(h: number, astern = false): number {
     const err = wrapAngle(h - this.psi);
@@ -271,7 +274,7 @@ export class Pilot {
     if (WIND.current) {
       const c = this.sim.env.currentAt(this.pos);
       const cl = c.x * t.y - c.y * t.x;
-      crab += clamp(WIND.current * Math.atan2(cl, speed + 0.3), -0.5, 0.5);
+      crab += this.crabScale * clamp(WIND.current * Math.atan2(cl, speed + 0.3), -0.5, 0.5);
     }
     const travel = hdg(t) - clamp(Math.atan(corr) + crab, -maxCorr - Math.abs(crab), maxCorr + Math.abs(crab));
     const h = astern ? travel + Math.PI : travel;

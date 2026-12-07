@@ -47,6 +47,7 @@ export const SPACE: Dim[] = [
   { key: 'upLead', kind: 'num', min: 0, max: 20 },
   { key: 'upCrab', kind: 'num', min: 0, max: 1.2 },
   { key: 'currentCrab', kind: 'num', min: 0, max: 1.5 },
+  { key: 'upBall', kind: 'bool', p: 0.6 },
   { key: 'departLuv', kind: 'bool', p: 0.5 },
   { key: 'departSpeed', kind: 'num', min: 0.25, max: 1.6 },
   { key: 'departKick', kind: 'bool', p: 0.6 },

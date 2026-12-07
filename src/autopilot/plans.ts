@@ -82,6 +82,8 @@ export interface PlanParams {
   upCrab?: number;
   /** Bahnregler: Vorhalt gegen Strom quer zur Bahn (0 = aus) */
   currentCrab?: number;
+  /** Box gegen den Strom: Ballfender an die Bugschulter stromab (Standard ja) */
+  upBall?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -535,28 +537,62 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
         return false;
       },
     },
-    {
-      note: 'Gegen den Strom dicht vor den Dalben langsam zurück zur Box',
-      timeout: 120,
-      tick: (p) => {
-        const c = lineY();
-        const left = p.followLine(add(c, up, -30), c, prm.approach * 0.8);
-        return left > -((p.u * p.u) / 0.5 + 0.5);
-      },
-    },
-    stopPhase('Vor der Box aufstoppen – gegen den Strom'),
-    turnPhase(
-      () => {
-        // Bug zur Box und etwas gegen den Strom vorhalten
-        const cur = (sim.env.settings.currentSpeedKn ?? 0) * 0.514;
-        const k = (prm.upCrab ?? 0.6) * (cur / ((prm.glideSpeed ?? GLIDE.speed) + 0.2));
-        return hdg(add(geo().d, up, k));
-      },
-      'Bug zur Box drehen und gegen den Strom vorhalten: Ruder hart, kurze Gasstöße voraus',
-      true,
+    retryLoop(
+      (attempt) => [
+        ...(attempt
+          ? [
+              {
+                note: 'Rückwärts von den Dalben weg, stromauf neu ansetzen',
+                timeout: 40,
+                tick: (p: Pilot) => {
+                  const g = geo();
+                  const room = -dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) - p.loa / 2;
+                  if (room < 4 && p.phaseTime < 30) {
+                    p.set(p.speedLever(-0.4), 0);
+                    return false;
+                  }
+                  p.set(p.speedLever(0), 0);
+                  return Math.abs(p.u) < 0.12;
+                },
+              } as Phase,
+              turnPhase(() => hdg(up), 'Bug wieder gegen den Strom', true),
+            ]
+          : []),
+        {
+          note: 'Gegen den Strom dicht vor den Dalben langsam zurück zur Box – Ballfender an die Bugschulter stromab',
+          timeout: 120,
+          tick: (p) => {
+            if (!p.mem.ball && prm.upBall !== false) {
+              // an die Dalbe stromab lehnt sich das Boot beim Einfahren: Ballfender dort an die Bugschulter
+              p.mem.ball = 1;
+              const h = intoBox(geo());
+              const stb = { x: Math.cos(h), y: -Math.sin(h) };
+              const side = Math.sign(-dot(up, stb)) || 1;
+              const hull = p.y.model.cfg.hull;
+              p.act({ k: 'ball', x: hull.loa / 2 - 1.6, y: side * hull.beam * 0.42 });
+            }
+            const c = lineY();
+            const left = p.followLine(add(c, up, -30), c, prm.approach * 0.8);
+            return left > -((p.u * p.u) / 0.5 + 0.5);
+          },
+        },
+        stopPhase('Vor der Box aufstoppen – gegen den Strom'),
+        turnPhase(
+          () => {
+            // Bug zur Box und etwas gegen den Strom vorhalten
+            const cur = (sim.env.settings.currentSpeedKn ?? 0) * 0.514;
+            const k = (prm.upCrab ?? 0.6) * (cur / ((prm.glideSpeed ?? GLIDE.speed) + 0.2));
+            return hdg(add(geo().d, up, k));
+          },
+          'Bug zur Box drehen und gegen den Strom vorhalten: Ruder hart, kurze Gasstöße voraus',
+          true,
+        ),
+        // gleich mit Fahrt und Vorhalt gegen den Strom hinein – ausgekuppelt treibt das Boot quer ab
+        ...(solo(sim) ? enterBox(geo, prm, true, intoBox) : [glideIn(sim, sim.targetBerth!, 'bowToPier', geo, true, prm)]),
+      ],
+      3,
+      'Zu weit seitlich an den Dalben – zurück und neu ansetzen',
     ),
-    // gleich mit Fahrt und Vorhalt gegen den Strom hinein – ausgekuppelt treibt das Boot quer ab
-    ...(solo(sim) ? enterBox(geo, prm, true, intoBox) : [glideIn(sim, sim.targetBerth!, 'bowToPier', geo, false, prm)]),
   ];
 }
 
@@ -1035,9 +1071,15 @@ function glideIn(_sim: Simulation, berth: Berth, o: Orientation, geo: () => BoxG
       const m = p.mem;
       // breiteste Stelle (Mitte) erreicht die Dalben noch zu weit seitlich: neu anlaufen
       if (retry && along > -1.5 && along < 0 && Math.abs(xte) > GLIDE.maxXte) return 'retry';
+      // am Dalben hängen geblieben (Bug an der Dalbenreihe, weit seitlich, keine Fahrt): neu anlaufen
+      if (retry && gap < 0.6 && Math.abs(xte) > 0.8 && Math.abs(p.u) < 0.05) {
+        m.stuck = (m.stuck ?? 0) + 1 / 10;
+        if (m.stuck > 4) return 'retry';
+      } else m.stuck = 0;
       // Kurs mit Vorhalt zur Boxmitte; Standgas zum Steuern, ab kurz vor den Dalben ausgleiten
       const a = add(g.final.pos, g.d, -30);
       const v = gap > GLIDE.neutralGap ? speed : 0;
+      p.crabScale = clamp((gap - 1) / 2, 0, 1);
       p.followLine(a, g.final.pos, Math.max(v, 0.06), gap < 1 ? 0.12 : 0.3);
       // deutlich zu schnell und noch Platz bis zu den Dalben: einmal kurz rückwärts (ohne Gegenwind bremst nichts)
       if (gap > 3 && p.u > speed + 0.15) p.set(-0.3, p.y.controls.helm);
