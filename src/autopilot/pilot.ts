@@ -131,7 +131,8 @@ export class Pilot {
       return 0;
     }
     if (v > 0) {
-      if (u > v + 0.35) return -0.45;
+      // deutlich zu schnell (z. B. Rückenwind schiebt): umso kräftiger rückwärts bremsen
+      if (u > v + 0.35) return -clamp(0.45 + 0.8 * (u - v - 0.35), 0.45, 1);
       if (u > v + 0.06) return 0;
       const ff = v <= 1.08 ? IDLE_LEVER : 0.11 + (v - 1.08) * 0.33;
       // gegen viel Wind (Kriechen gegen Wind/Strom): kräftiger nachregeln, bis Vollgas
@@ -376,6 +377,9 @@ export class Pilot {
     this.set(this.speedLever(astern ? -vv : vv), this.trackHelm(t, xte, astern ? -kappa : kappa, astern));
     const last = segs[segs.length - 1];
     const past = (this.pos.x - end.x) * last.t.x + (this.pos.y - end.y) * last.t.y > 0;
+    // bei viel Wind wird der Punkt nie genau getroffen (Versatz): Zielradius wächst ab 12 kn
+    const arrive = 1.2 + clamp(((this.sim.env.settings.windSpeedKn ?? 0) - 12) * 0.15, 0, 2);
+    if (toEnd < arrive && Math.abs(this.u) < 0.5) return true;
     if (brakeAtEnd && past && toEnd >= 1.2) {
       // seitlich am Ende vorbei (Wind, Strom): nicht der verlängerten Bahn folgen, sondern zurück zum Endpunkt –
       // nah dran genügt das als angekommen
