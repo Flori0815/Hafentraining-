@@ -21,7 +21,7 @@ Je Aufgabe jede passende Strategie getrennt trainiert (bis 12 Fahrten). Sortiert
 | box-sued-rueckwaerts | Manöverleinen über die Dalben ins Cockpit: ✘<br>Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Radeffekt nutzen und Manöverleinen über die Dalben: ✘<br>Heck in den Wind: ✘<br>Radeffekt nutzen: ✘ | – |
 | box-starkwind | Aufstoppen, ausrichten, langsam einfahren: ✘<br>Hineingleiten, Leinen im Vorbeifahren: ✘<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘<br>In Luv aufstoppen und vor die Box versetzen lassen: ✘<br>Von Luv hineingleiten: ✘<br>Heck voran gegen viel Wind: ✘ | – |
 | langkieler-box | Von Luv anfahren, Bug in den Wind vorhalten: ★☆☆ 138 s<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ★☆☆ 185 s<br>Hineingleiten, Leinen im Vorbeifahren: ★☆☆ 175 s<br>Aufstoppen, ausrichten, langsam einfahren: ✘<br>In Luv aufstoppen und vor die Box versetzen lassen: ✘<br>Von Luv hineingleiten: ✘ | – |
-| ablegen-seitenwind | Langsam gerade rückwärts heraus: ✘<br>Heck voran gegen viel Wind: ✘ | – |
+| ablegen-seitenwind | Luv-Leinen halten, zügig rückwärts raus: ★★★ 157 s<br>Heck voran gegen viel Wind: ★★☆ 150 s<br>Langsam gerade rückwärts heraus: ★★☆ 188 s | ja |
 | laengsseits-strom-achtern | Parallel heranfahren und aufstoppen: ★★★ 114 s<br>In die Mittelspring eindampfen: ★☆☆ 88 s | – |
 | box-sturm-rueckwaerts | Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Manöverleinen über die Dalben ins Cockpit: ✘<br>Heck in den Wind: ✘<br>Radeffekt nutzen und Manöverleinen über die Dalben: ✘<br>Radeffekt nutzen: ✘<br>Heck voran gegen viel Wind: ✘ | – |
 | luecke-b-ablandig | Parallel heranfahren und aufstoppen: ✘<br>Heck voran gegen viel Wind: ✘<br>In die Mittelspring eindampfen: ✘ | – |
@@ -40,7 +40,7 @@ Je Aufgabe jede passende Strategie getrennt trainiert (bis 12 Fahrten). Sortiert
 | ablegen-achterspring | In die Vorspring eindampfen, Heck ausdrehen: ★☆☆ 150 s<br>In die Achterspring eindampfen, Bug ausdrehen: ✘ | – |
 | ablegen-langkieler-box | Langsam gerade rückwärts heraus: ★★★ 150 s | – |
 | ablegen-strom-laengsseits | In die Achterspring eindampfen, Bug ausdrehen: ★★★ 129 s<br>In die Vorspring eindampfen, Heck ausdrehen: ★☆☆ 103 s | – |
-| ablegen-sturm-box | Langsam gerade rückwärts heraus: ✘<br>Heck voran gegen viel Wind: ✘ | – |
+| ablegen-sturm-box | Langsam gerade rückwärts heraus: ✘<br>Heck voran gegen viel Wind: ✘<br>Luv-Leinen halten, zügig rückwärts raus: ✘ | – |
 | ablegen-langkieler-luecke-b | In die Achterspring eindampfen, Bug ausdrehen: ✘<br>Heck voran gegen viel Wind: ✘<br>In die Vorspring eindampfen, Heck ausdrehen: ✘ | – |
 | einhand-box-flaute | Aufstoppen, ausrichten, langsam einfahren: ★★☆ 292 s<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘ | – |
 | einhand-laengsseits-flaute | In die Mittelspring eindampfen: ★★★ 222 s<br>Parallel heranfahren und aufstoppen: ★★☆ 225 s | ja |
@@ -49,9 +49,9 @@ Je Aufgabe jede passende Strategie getrennt trainiert (bis 12 Fahrten). Sortiert
 | einhand-box-seitenwind | Aufstoppen, ausrichten, langsam einfahren: ✘<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘<br>In Luv aufstoppen und vor die Box versetzen lassen: ✘<br>Heck voran gegen viel Wind: ✘ | – |
 | einhand-ablegen-box | Langsam gerade rückwärts heraus: ★★★ 172 s | – |
 | einhand-ablegen-laengsseits | In die Achterspring eindampfen, Bug ausdrehen: ★★★ 197 s<br>In die Vorspring eindampfen, Heck ausdrehen: ★★☆ 152 s | ja |
-| einhand-ablegen-box-wind | Langsam gerade rückwärts heraus: ★★☆ 199 s | – |
+| einhand-ablegen-box-wind | Langsam gerade rückwärts heraus: ★★☆ 185 s | – |
 | einhand-ablegen-auflandig | In die Vorspring eindampfen, Heck ausdrehen: ★☆☆ 210 s<br>In die Achterspring eindampfen, Bug ausdrehen: ✘ | – |
-| einhand-ablegen-sturm | Langsam gerade rückwärts heraus: ✘<br>Heck voran gegen viel Wind: ✘ | – |
+| einhand-ablegen-sturm | Heck voran gegen viel Wind: ★★☆ 160 s<br>Langsam gerade rückwärts heraus: ★★☆ 164 s<br>Luv-Leinen halten, zügig rückwärts raus: ★☆☆ 137 s | ja |
 | eng-box-vorwaerts | Aufstoppen, ausrichten, langsam einfahren: ✘<br>Von Luv anfahren, Bug in den Wind vorhalten: ✘<br>Hineingleiten, Leinen im Vorbeifahren: ✘<br>Von Luv hineingleiten: ✘<br>Achterleinen über die Mittschiffsklampen auf die Winschen: ✘ | – |
 | eng-rueckwaerts-seitenwind | Manöverleinen über die Dalben ins Cockpit: ✘<br>Rückwärts mit Kurskorrektur durch Gasstöße: ✘<br>Heck in den Wind: ✘<br>Radeffekt nutzen und Manöverleinen über die Dalben: ✘<br>Radeffekt nutzen: ✘ | – |
 | eng-ablegen | Langsam gerade rückwärts heraus: ★☆☆ 119 s | – |

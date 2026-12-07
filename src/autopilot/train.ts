@@ -40,6 +40,10 @@ export const SPACE: Dim[] = [
   { key: 'driftDist', kind: 'num', min: 3, max: 12 },
   { key: 'driftTilt', kind: 'num', min: 0, max: 30 },
   { key: 'driftLead', kind: 'num', min: 2, max: 10 },
+  { key: 'departLuv', kind: 'bool', p: 0.5 },
+  { key: 'departSpeed', kind: 'num', min: 0.25, max: 1.6 },
+  { key: 'departKick', kind: 'bool', p: 0.6 },
+  { key: 'asternWind', kind: 'enum', values: [0, 0, 10, 14, 18] },
 ];
 
 /** kleiner, schneller Zufallsgenerator mit festem Startwert (mulberry32) */

@@ -143,9 +143,19 @@ writeFileSync(
 );
 
 mkdirSync(join(process.cwd(), 'docs', 'strategien'), { recursive: true });
+// Ergebnisse: bisherige Zeilen behalten, die neu verglichenen Aufgaben ersetzen
+const resFile = join(process.cwd(), 'docs', 'strategien', 'ergebnisse.md');
+const rowId = (r: string) => /^\| ([^ |]+) \|/.exec(r)?.[1];
+const fresh = new Set(list.map((t) => t.id));
+const oldRows = existsSync(resFile)
+  ? readFileSync(resFile, 'utf8')
+      .split('\n')
+      .filter((r) => r.startsWith('| ') && !r.startsWith('| Aufgabe') && !fresh.has(rowId(r) ?? ''))
+  : [];
+const allRows = [...oldRows, ...rows].sort((a, b) => (rowId(a) ?? '').localeCompare(rowId(b) ?? ''));
 writeFileSync(
-  join(process.cwd(), 'docs', 'strategien', 'ergebnisse.md'),
-  `# Strategien im Vergleich\n\nJe Aufgabe jede passende Strategie getrennt trainiert (bis ${budget} Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.\n\n| Aufgabe | Strategien | Tipps |\n|---|---|---|\n${rows.join('\n')}\n`,
+  resFile,
+  `# Strategien im Vergleich\n\nJe Aufgabe jede passende Strategie getrennt trainiert (zuletzt bis ${budget} Fahrten). Sortiert vom besten Ergebnis. „Tipps“: mehrere Strategien lösen die Aufgabe ab ★★ – sie stehen in der Einweisung der Aufgabe.\n\n| Aufgabe | Strategien | Tipps |\n|---|---|---|\n${allRows.join('\n')}\n`,
 );
 const situations: Record<string, string> = {
   'box-bug': 'Box, Bug voran',

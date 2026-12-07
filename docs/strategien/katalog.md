@@ -106,6 +106,12 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Bugleinen los, langsam rückwärts; solange das Boot zwischen den Dalben steckt, den Radeffekt mit kurzen Gasstößen voraus und Ruder abfangen. Heckleinen erst los, wenn das Heck frei ist.  
 **Quelle:** Lehrbücher, YACHT „6 Schritte in die Box“
 
+### Luv-Leinen halten, zügig rückwärts raus
+
+**Wann:** Seitenwind, Starkwind  
+**Wie:** Lee-Leinen zuerst los. Die Luv-Dalbenleine dichtholen, die Luv-Vorleine dosiert fieren und kurz festhalten, wenn der Bug abfällt – so bleibt das Boot in Luv. Dann kräftig rückwärts (kein langsames Herumtasten, erst mit Fahrt wirkt das Ruder), die Dalbenleine los, bevor das Heck die Dalbe passiert, die Vorleine, wenn der Bug frei ist. Gegen den Wind in der Gasse Heck voran mit viel Gas weiter.  
+**Quelle:** Aufgaben-Einweisung „Ablegen bei Seitenwind“, eigene Fahrt (ablegen-sturm-box: Lee zuerst los, Luvleinen gearbeitet, 100 % rückwärts)
+
 ## Ablegen längsseits
 
 ### In die Vorspring eindampfen, Heck ausdrehen

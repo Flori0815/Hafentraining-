@@ -128,10 +128,9 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "ablegen-seitenwind": {
-   "solved": false,
-   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
-   "time": 90.2,
-   "stars": 0,
+   "solved": true,
+   "time": 156.8291666666062,
+   "stars": 3,
    "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
@@ -304,11 +303,10 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-ablegen-sturm": {
-   "solved": false,
-   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
-   "time": 127.5,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 159.84166666660346,
+   "stars": 2,
+   "contacts": 1,
    "hardContacts": 0,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"

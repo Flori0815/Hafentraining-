@@ -62,6 +62,12 @@ export interface PlanParams {
   driftTilt?: number;
   /** so viele Sekunden Abdrift vorausrechnen, bevor es hinein geht */
   driftLead?: number;
+  /** Ablegen aus der Box bei Seitenwind: Lee-Leinen zuerst los, Luv-Leinen halten das Boot in Luv, bis es frei ist */
+  departLuv?: boolean;
+  /** Fahrt rückwärts aus der Box, solange das Boot zwischen den Dalben steckt [m/s] (Standard DEPART_SLOW) */
+  departSpeed?: number;
+  /** dabei den Radeffekt mit Gasstößen voraus ausgleichen (Standard ja) */
+  departKick?: boolean;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -156,17 +162,8 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed
       const clear = p.y.model.cfg.hull.beam / 2 + 1.2;
       path = g.path(p.pos, target(), clear) ?? g.path(p.pos, target(), clear * 0.7) ?? [p.pos, target()];
       // Heck voran gegen viel Wind: rückwärts ist der Kurs stabil, der Bug fällt nicht ab
-      const env = p.sim.env.settings;
-      const lim = ASTERN_WIND.minKn;
-      astern = false;
-      if (lim > 0 && env.windSpeedKn >= lim && path.length > 1) {
-        const a = path[0];
-        const b = path[path.length - 1];
-        const dir = hdg({ x: b.x - a.x, y: b.y - a.y });
-        const upwind = Math.abs(wrapAngle(dir - (env.windFromDeg * Math.PI) / 180)) < 1.1;
-        astern = upwind && Math.hypot(b.x - a.x, b.y - a.y) > 8;
-        if (astern) p.note('Gegen den Wind Heck voran: rückwärts ist der Kurs stabil, der Bug fällt nicht ab');
-      }
+      astern = sternFirst(p.sim, path);
+      if (astern) p.note('Gegen den Wind Heck voran: rückwärts ist der Kurs stabil, der Bug fällt nicht ab');
       p.mem.turned = astern ? 0 : 1;
     },
     tick: (p) => {
@@ -177,9 +174,24 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed
         if (p.turnOnSpot(h) || (p.phaseTime > 40 && Math.abs(wrapAngle(h - p.psi)) < 0.6)) p.mem.turned = 1;
         return false;
       }
-      return p.followPath(path!, cruise, 3, true, endSpeed, astern);
+      p.asternPower = astern;
+      const done = p.followPath(path!, cruise, 3, true, endSpeed, astern);
+      if (done) p.asternPower = false;
+      return done;
     },
   };
+}
+
+/** Führt der Weg gegen so viel Wind, dass Heck voran gefahren wird (ASTERN_WIND)? */
+function sternFirst(sim: Simulation, path: Vec2[]): boolean {
+  const env = sim.env.settings;
+  const lim = ASTERN_WIND.minKn;
+  if (!(lim > 0 && env.windSpeedKn >= lim && path.length > 1)) return false;
+  const a = path[0];
+  const b = path[path.length - 1];
+  const dir = hdg({ x: b.x - a.x, y: b.y - a.y });
+  const upwind = Math.abs(wrapAngle(dir - (env.windFromDeg * Math.PI) / 180)) < 1.1;
+  return upwind && Math.hypot(b.x - a.x, b.y - a.y) > 8;
 }
 
 /** Heck voran im Fahrwasser ab so viel Wind (je Fahrt aus den Plan-Parametern gesetzt; 0 = aus) */
@@ -1333,14 +1345,46 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
       const g = gridFor(sim.harbor);
       const path = g.path(sim.yacht.state.pos, zoneC, sim.yacht.model.cfg.hull.beam / 2 + 1.2);
       const next = path && path.length > 1 ? path[1] : zoneC;
-      return hdg({ x: next.x - sim.yacht.state.pos.x, y: next.y - sim.yacht.state.pos.y });
+      // gegen viel Wind geht es Heck voran weiter: dann das Heck zur Ausfahrt drehen
+      const back = path ? sternFirst(sim, path) : false;
+      return hdg({ x: next.x - sim.yacht.state.pos.x, y: next.y - sim.yacht.state.pos.y }) + (back ? Math.PI : 0);
     }, 'Auf der Stelle Richtung Ausfahrt drehen', true),
     travelPhase(() => zoneC, prm.cruise, note),
   ];
   if (berth.kind === 'box') {
     const out = o === 'bowToPier' ? -1 : 1; // Fahrtrichtung aus der Box
+    const astern0 = () => {
+      const g = boxGeo(sim, berth, o, prm);
+      const path = gridFor(sim.harbor).path(g.stage, zoneC, sim.yacht.model.cfg.hull.beam / 2 + 1.2);
+      return !!path && sternFirst(sim, path);
+    };
+    // Luvseite (Body-System, +1 = Stb): Wind von Bb strömt nach Stb → Luv ist Bb
+    const luvLines = (p: Pilot) => {
+      const wb = worldToBody(p.sim.env.windAt(p.pos), p.psi);
+      const luv = wb.y > 0 ? -1 : 1;
+      return p.sim.lines.lines.filter((l) => {
+        const c = p.y.model.cleats.find((k) => k.id === l.cleatId);
+        return c && Math.sign(c.pos.y) === luv;
+      });
+    };
+    let held: number[] = [];
+    const release: Phase[] = prm.departLuv
+      ? [
+          {
+            note: 'Lee-Leinen los, Luv-Leinen bleiben – sie halten das Boot gegen den Seitenwind',
+            timeout: 120,
+            start: (p) => {
+              // einhand: nur die Luv-Dalbenleine (achtern, vom Steuerstand erreichbar); die Bugleine kann keiner fieren
+              held = luvLines(p)
+                .filter((l) => !solo(sim) || l.anchor.kind === 'pile')
+                .map((l) => l.id);
+            },
+            tick: (p) => releaseAll((id) => held.includes(id)).tick(p),
+          },
+        ]
+      : [releaseAll()];
     return [
-      releaseAll(),
+      ...release,
       {
         note: out < 0 ? 'Rückwärts gerade aus der Box' : 'Voraus aus der Box',
         timeout: 90,
@@ -1349,9 +1393,28 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
           const a = add(g.final.pos, g.d, 2);
           // solange das Boot noch zwischen den Dalben steckt: langsam (wenig Radeffekt), danach zügig
           const inside = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) > -p.loa / 2 - 1;
-          const v = (inside ? DEPART_SLOW : prm.approach + 0.15) * out;
+          const v = (inside ? (prm.departSpeed ?? DEPART_SLOW) : prm.approach + 0.15) * out;
+          if (held.length) {
+            // Luv-Leinen: unter Zug fieren (Hand: rutscht über der Haltekraft), Dalbenleine vor dem Passieren los
+            const along = (l: { anchor: { pos: Vec2 } }) => dot({ x: l.anchor.pos.x - p.pos.x, y: l.anchor.pos.y - p.pos.y }, g.d);
+            for (const l of p.sim.lines.lines.filter((x) => held.includes(x.id))) {
+              const pile = l.anchor.kind === 'pile';
+              // Festpunkt in Fahrtrichtung (out) noch vor dem Boot? Dann gleich überholt es ihn → los
+              const ahead = along(l) * out;
+              const done = pile ? ahead < p.loa / 2 - 1.5 : !inside;
+              if (done && !p.sim.crew.busy) p.act({ k: 'line', id: l.id, act: 'release' });
+              else if (!done) {
+                // Bugleine: dosiert fieren, fällt der Bug ab, kurz festhalten (das Boot dreht an der Leine zurück) –
+                // aber nur, solange es Fahrt macht: sonst hielte die Leine das Boot in der Box fest
+                const err = Math.abs(wrapAngle(hdg(g.d) - p.psi));
+                const want = pile ? 'heave' : err > 0.05 && p.u < -0.25 ? 'hand' : 'ease';
+                if (l.mode !== want) p.act({ k: 'line', id: l.id, act: want });
+              }
+            }
+            held = held.filter((id) => p.sim.lines.lines.some((l) => l.id === id));
+          }
           const left = p.followLine(a, g.stage, v, inside ? 0.1 : 0.3);
-          if (out < 0) {
+          if (out < 0 && prm.departKick !== false) {
             // Radeffekt dreht das Heck weg: mit kurzem Gasstoß voraus und Ruder (Schraubenstrahl) gegenhalten
             const err = wrapAngle(hdg(g.d) - p.psi);
             const m = p.mem;
@@ -1372,8 +1435,10 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
           return left > -1;
         },
       },
-      stopPhase('Im Fahrwasser aufstoppen'),
-      ...toZone('Durchs Fahrwasser zur Ausfahrt'),
+      // rückwärts raus und gegen viel Wind weiter Heck voran: nicht aufstoppen und drehen, gleich im Bogen weiter
+      ...(out < 0 && astern0()
+        ? [travelPhase(() => zoneC, prm.cruise, 'Ohne langes Aufstoppen das Heck zur Ausfahrt drehen und Heck voran gegen den Wind weiter')]
+        : [stopPhase('Im Fahrwasser aufstoppen'), ...toZone('Durchs Fahrwasser zur Ausfahrt')]),
     ];
   }
   // längsseits: in die Vorspring eindampfen, dann rückwärts ablegen

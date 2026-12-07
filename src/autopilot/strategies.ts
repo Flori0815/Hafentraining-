@@ -182,6 +182,16 @@ export const STRATEGIES: Strategy[] = [
     source: 'Lehrbücher, YACHT „6 Schritte in die Box“',
     params: {},
   },
+  {
+    id: 'ab-box-luv',
+    name: 'Luv-Leinen halten, zügig rückwärts raus',
+    situation: 'ablegen-box',
+    when: 'Seitenwind, Starkwind',
+    how: 'Lee-Leinen zuerst los. Die Luv-Dalbenleine dichtholen, die Luv-Vorleine dosiert fieren und kurz festhalten, wenn der Bug abfällt – so bleibt das Boot in Luv. Dann kräftig rückwärts (kein langsames Herumtasten, erst mit Fahrt wirkt das Ruder), die Dalbenleine los, bevor das Heck die Dalbe passiert, die Vorleine, wenn der Bug frei ist. Gegen den Wind in der Gasse Heck voran mit viel Gas weiter.',
+    source: 'Aufgaben-Einweisung „Ablegen bei Seitenwind“, eigene Fahrt (ablegen-sturm-box: Lee zuerst los, Luvleinen gearbeitet, 100 % rückwärts)',
+    params: { departLuv: true, departSpeed: 1.6, departKick: false, asternWind: 12 },
+    minWind: 12,
+  },
   // ---------------------------------------------------------------- Ablegen längsseits
   {
     id: 'ab-vorspring',

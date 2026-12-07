@@ -137,8 +137,12 @@ export class Pilot {
     const w = -u;
     if (w > s + 0.35) return 0.45;
     if (w > s + 0.06) return 0;
+    if (this.asternPower) return -clamp(0.45 + 1.2 * Math.max(0, s - w), IDLE_LEVER, 1);
     return -clamp(0.3 + 0.5 * Math.max(0, s - w), IDLE_LEVER, 0.8);
   }
+
+  /** Heck voran gegen viel Wind: rückwärts kräftiger Gas geben – erst mit Fahrt wirkt das Ruder gegen den Radeffekt */
+  asternPower = false;
 
   /** Ruder für Kurs h voraus (bzw. achteraus: Ruder wirkt umgekehrt). */
   helmFor(h: number, astern = false): number {
