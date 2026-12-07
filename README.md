@@ -353,6 +353,10 @@ vergleicht die Physik-Kennung) – dann einfach `npm run solutions` laufen lasse
 Modelländerungen, die nicht in `TUNING` stehen, `PHYSICS_REVISION` in
 `src/sim/recording.ts` erhöhen.
 
+## Betrieb (Google Cloud)
+
+Die App läuft als Container auf Cloud Run (`Dockerfile`, Server `server/server.mjs` mit `/api` für spätere Konten). Ausgerollt wird aus GitHub Actions per Workload Identity Federation, ohne gespeicherte Schlüssel. Einrichtung, Ablauf und der Weg zu Konten und Bezahlung stehen in [`docs/betrieb/google-cloud.md`](docs/betrieb/google-cloud.md), das Einrichtungsskript in `infra/gcp/setup.sh`.
+
 ## Roadmap
 
 - Weitere Häfen/Manöver (Mooring/Heckanker, Schwimmsteg, Tidenstrom) + Hafen-Editor
