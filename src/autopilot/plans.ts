@@ -110,6 +110,8 @@ export interface PlanParams {
   /** Box gegen Wind/Strom: Fahrt an der Box vorbei [m/s] und Lage des Wendepunkts quer in der Gasse (Anteil der Breite) */
   upCruise?: number;
   uturnSide?: number;
+  /** vor die Box im Viertelkreis mit diesem Radius [m] einschwenken statt auf der Stelle zu drehen; 0 = aus */
+  stageArc?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -788,12 +790,12 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
   }
   if (prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, lateFenders);
   return [
-    travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
-    stopPhase('Vor der Box aufstoppen'),
-    turnPhase(
+    ...stageApproach(
+      sim,
+      prm,
+      geo,
       () => intoBox(geo()),
       sternIn ? 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus' : 'Bug zur Box drehen: Ruder hart, kurze Gasstöße voraus',
-      true,
     ),
     ...enterBox(geo, prm, true, intoBox),
     ...lateFenders,
@@ -1009,6 +1011,61 @@ function pilesOf(sim: Simulation, berth: Berth): Record<'p' | 's', string> {
  * fieren: beide bremsen und ziehen das Heck zur Mitte; welche Seite mehr
  * hält, lenkt. Wind und Radeffekt verlieren so ihren Schrecken.
  */
+/**
+ * Vor die Box (Aufstopp-Punkt `stage`) – normal: hinfahren, aufstoppen, auf der
+ * Stelle drehen. Mit `stageArc`: im Viertelkreis auf den Punkt einschwenken, so
+ * dass das Boot dort schon im Zielkurs liegt (z. B. Box am Ende einer Gasse vor
+ * einer Mauer: geradeaus käme der Bug an die Mauer, bevor das Boot am Punkt ist).
+ */
+function stageApproach(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, heading: () => number, turnNote: string): Phase[] {
+  if (!prm.stageArc)
+    return [
+      travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
+      stopPhase('Vor der Box aufstoppen'),
+      turnPhase(heading, turnNote, true),
+    ];
+  const L = sim.yacht.model.cfg.hull.loa;
+  const B = sim.yacht.model.cfg.hull.beam;
+  const R = prm.stageArc;
+  const right = (h: number) => ({ x: Math.cos(h), y: -Math.sin(h) });
+  const fwd = (h: number) => ({ x: Math.sin(h), y: Math.cos(h) });
+  let arc: Vec2[] = [];
+  const build = (): Vec2 => {
+    const T = geo().stage;
+    const h = heading();
+    const grid = gridFor(sim.harbor);
+    const pos = sim.yacht.state.pos;
+    let best: { pts: Vec2[]; lead: Vec2; d: number } | null = null;
+    for (const turn of [1, -1]) {
+      // Rechtskurve (turn = 1): Mittelpunkt rechts vom Boot
+      const C = add(T, right(h), turn * R);
+      const pts: Vec2[] = [];
+      for (let k = 0; k <= 12; k++) {
+        const hk = h - turn * (Math.PI / 2) * (1 - k / 12);
+        pts.push(add(C, right(hk), -turn * R));
+      }
+      const h0 = h - turn * (Math.PI / 2);
+      const lead = add(pts[0], fwd(h0), -L);
+      const free = [lead, ...pts].every((q, k, a) => k === 0 || grid.lineFree(a[k - 1], q, B / 2 + 0.5));
+      const d = Math.hypot(lead.x - pos.x, lead.y - pos.y);
+      if (free && (!best || d < best.d)) best = { pts: [lead, ...pts], lead, d };
+    }
+    if (!best) return T;
+    arc = best.pts;
+    return best.lead;
+  };
+  return [
+    travelPhase(build, prm.cruise, 'Durchs Fahrwasser – Anlauf für den Bogen vor die Box'),
+    {
+      note: 'Im Bogen vor die Box einschwenken – dort schon im Kurs zum Rückwärtsfahren',
+      timeout: 90,
+      tick: (p) => (arc.length ? p.followPath(arc, prm.approach, 3, true, 0) : true),
+    },
+    stopPhase('Vor der Box aufstoppen'),
+    turnPhase(heading, turnNote, true),
+  ];
+}
+
 function sternInWithLines(
   sim: Simulation,
   berth: Berth,
@@ -1050,9 +1107,7 @@ function sternInWithLines(
     : [];
   return [
     ...lean,
-    travelPhase(() => geo().stage, prm.cruise, 'Durchs Fahrwasser vor die Box – ruhig und mittig'),
-    stopPhase('Vor der Box aufstoppen'),
-    turnPhase(() => intoBox(geo()), 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus', true),
+    ...stageApproach(sim, prm, geo, () => intoBox(geo()), 'Heck zur Box drehen: Ruder hart, kurze Gasstöße voraus'),
     {
       note: 'Rückwärts an die Dalben – nur grob mittig, die Leinen richten den Rest',
       timeout: 90,

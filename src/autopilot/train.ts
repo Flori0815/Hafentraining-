@@ -65,6 +65,7 @@ export const SPACE: Dim[] = [
   { key: 'uturnSpeed', kind: 'num', min: 0.4, max: 1.2 },
   { key: 'upCruise', kind: 'num', min: 0.5, max: 1.2 },
   { key: 'uturnSide', kind: 'num', min: 0.4, max: 0.75 },
+  { key: 'stageArc', kind: 'enum', values: [0, 0, 4, 5, 6, 8] },
   { key: 'departLuv', kind: 'bool', p: 0.5 },
   { key: 'departSpeed', kind: 'num', min: 0.25, max: 1.6 },
   { key: 'departKick', kind: 'bool', p: 0.6 },
