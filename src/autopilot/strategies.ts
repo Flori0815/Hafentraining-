@@ -191,6 +191,16 @@ export const STRATEGIES: Strategy[] = [
     params: { midSpring: true },
   },
   {
+    id: 'laengs-steil',
+    name: 'Steil gegen den Wind anlaufen, Mittelspring',
+    situation: 'laengsseits',
+    when: 'ablandiger Wind',
+    how: 'Nicht parallel anlaufen – parallel und langsam versetzt der Wind das Boot vom Steg weg. Steil (35–45°) und zügig auf den Steg zu, kurz davor parallel aufschießen und mit Rückwärtsschub aufstoppen, Mittelspring zum Poller achteraus legen und belegen, in sie eindampfen.',
+    source: 'eigene Fahrt (laengsseits-ablandig, ★★★)',
+    params: { midSpring: true, steep: 35, steepSpeed: 1.3, steepLead: 2 },
+    minWind: 8,
+  },
+  {
     id: 'laengs-ohne-halt',
     name: 'Ohne Aufstoppen mit Vorhalt in den Anlauf',
     situation: 'laengsseits',

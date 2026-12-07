@@ -96,6 +96,20 @@ export interface PlanParams {
   /** vor scharfen Ecken der Bahn (Abzweig in eine Gasse) langsamer werden, bis auf cornerSpeed [m/s] */
   cornerSlow?: boolean;
   cornerSpeed?: number;
+  /** längsseits mit Mittelspring: steil (so viel Grad zum Steg) anlaufen statt parallel; Abstand des Endpunkts zum Steg, wie weit vor der Endlage, Vorlauf zum Eindrehen [s] */
+  steep?: number;
+  steepGap?: number;
+  steepShort?: number;
+  steepLead?: number;
+  /** Fahrt beim steilen Anlauf [m/s] – zügig, sonst dreht der Bug nicht gegen den Wind */
+  steepSpeed?: number;
+  /** Länge des steilen Anlaufs [m] */
+  steepLen?: number;
+  /** vor dem Wenden in der Gasse bis auf diese Fahrt aufstoppen [m/s] */
+  uturnSpeed?: number;
+  /** Box gegen Wind/Strom: Fahrt an der Box vorbei [m/s] und Lage des Wendepunkts quer in der Gasse (Anteil der Breite) */
+  upCruise?: number;
+  uturnSide?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -509,10 +523,13 @@ export function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Ve
 /** Strom längs der Gasse: Richtung stromauf (Einheitsvektor längs der Gasse) oder null bei wenig Strom. */
 function upstreamDir(sim: Simulation, g: BoxGeo): Vec2 | null {
   const env = sim.env.settings;
-  if ((env.currentSpeedKn ?? 0) < 0.2) return null;
+  // Versatz des Bootes längs der Gasse: Strom plus Abdrift durch den Wind (grob 3 % der Windgeschwindigkeit)
   const l = { x: g.d.y, y: -g.d.x };
-  const along = dot(compassDir(env.currentTowardDeg ?? 0), l);
-  if (Math.abs(along) < 0.3) return null;
+  const cur = (env.currentSpeedKn ?? 0) * 0.514 * dot(compassDir(env.currentTowardDeg ?? 0), l);
+  // Wind „aus“ windFromDeg weht in die Gegenrichtung
+  const wind = -(env.windSpeedKn ?? 0) * 0.514 * 0.03 * dot(compassDir(env.windFromDeg ?? 0), l);
+  const along = cur + wind;
+  if (Math.abs(along) < 0.08) return null;
   return { x: -l.x * Math.sign(along), y: -l.y * Math.sign(along) };
 }
 
@@ -527,7 +544,7 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
   // Wendepunkt: ein Stück stromab der Box, auf der gegenüberliegenden Gassenseite
   const turnAt = () => {
     const g = geo();
-    return add(add(g.mouth, g.d, -g.w * 0.65), up, -UTURN_PAST);
+    return add(add(g.mouth, g.d, -g.w * (prm.uturnSide ?? 0.65)), up, -UTURN_PAST);
   };
   // Kriechlinie: parallel zur Dalbenreihe, ein gutes Stück vor ihr
   const lineY = () => {
@@ -537,13 +554,20 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
     return add(add(g.mouth, g.d, -(L / 2 + prm.stage * 6 + 1)), up, cur * (prm.upLead ?? 8));
   };
   const uturn: Phase[] = [
-    travelPhase(turnAt, prm.cruise, 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
+    // langsam an der Box vorbei: mit Wind/Strom von achtern bremst das Boot kaum, die Wende würde zu weit
+    travelPhase(turnAt, Math.min(prm.cruise, prm.upCruise ?? 0.8), 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
     {
       note: 'In der Gasse mit Fahrt wenden: Ruder hart, kräftig Gas – auf der Stelle versetzte der Strom zu weit',
       timeout: 60,
       tick: (p) => {
         const err = wrapAngle(hdg(up) - p.psi);
         if (Math.abs(err) < 0.35) return true;
+        // vor dem Wind noch viel Fahrt: erst etwas aufstoppen, sonst wird der Bogen zu weit
+        if (!p.mem.slowed && p.u > (prm.uturnSpeed ?? 0.9)) {
+          p.set(-0.5, 0);
+          return false;
+        }
+        p.mem.slowed = 1;
         // zur Boxreihe hin eindrehen: auf der gegenüberliegenden Seite begonnen, dort ist Platz
         p.mem.dir ??= Math.sign(wrapAngle(hdg(geo().d) - p.psi)) || Math.sign(err) || 1;
         p.set(UTURN_LEVER, p.mem.dir);
@@ -647,6 +671,7 @@ function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Ve
           p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
         }
         const c = line();
+        p.aheadPower = true;
         p.followLine(add(c, up, -40), add(c, up, 20), prm.approach * 0.7);
         // Bug auf Höhe der Dalbe (plus Vorlauf)?
         const bow = add(p.pos, { x: Math.sin(p.psi), y: Math.cos(p.psi) }, L / 2);
@@ -671,7 +696,10 @@ function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Ve
           const side = Math.sign(dot({ x: pl.x - p.pos.x, y: pl.y - p.pos.y }, stb)) || 1;
           p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
         }
-        if (Math.abs(err) < 0.15) return true;
+        if (Math.abs(err) < 0.15) {
+          p.aheadPower = false;
+          return true;
+        }
         p.set(prm.pivotThr ?? 0.5, p.mem.dir);
         return false;
       },
@@ -1222,8 +1250,47 @@ function alongsideMidSpring(sim: Simulation, berth: Berth, o: Orientation, prm: 
   const springOf = () => mooringPlan(sim.yacht, sim.harbor, berth, o).find(([c]) => c === `mid-${side}`);
   const toPier = side === 'p' ? -1 : 1; // Ruder zum Steg
   const eindampf = (p: Pilot) => p.set(MIDSPRING.thr, -toPier * MIDSPRING.helm);
+  // steil gegen den ablandigen Wind anlaufen (eigene Fahrt laengsseits-ablandig): erst kurz vor dem Steg parallel drehen
+  const steep: Phase[] = prm.steep
+    ? (() => {
+        const ang = (prm.steep * Math.PI) / 180;
+        const geo2 = () => {
+          const f = fin();
+          const fw = { x: Math.sin(f.psi), y: Math.cos(f.psi) };
+          const d = berth.pierDir;
+          // Ende des Anlaufs: etwas vor und neben der Endlage
+          const B = add(add(f.pos, d, -(prm.steepGap ?? 2.2)), fw, -(prm.steepShort ?? 1.5));
+          const dir = { x: fw.x * Math.cos(ang) + d.x * Math.sin(ang), y: fw.y * Math.cos(ang) + d.y * Math.sin(ang) };
+          return { A: add(B, dir, -(prm.steepLen ?? 24)), B, f, d };
+        };
+        return [
+          travelPhase(() => geo2().A, prm.cruise, 'Weit vor der Lücke ansetzen – steil gegen den ablandigen Wind auf den Steg zu', prm.steepSpeed ?? 1.1),
+          {
+            note: 'Steil auf den Steg zu, mit Fahrt – der Wind versetzt ein langsames, paralleles Boot vom Steg weg',
+            timeout: 90,
+            tick: (p) => {
+              const { A, B, d } = geo2();
+              const left = p.followLine(A, B, prm.steepSpeed ?? 1.1);
+              // rechtzeitig vor dem Steg eindrehen (Wendekreis bei der Fahrt): Abstand quer zum Steg bis zur Linie durch B
+              const toPier = dot({ x: B.x - p.pos.x, y: B.y - p.pos.y }, d);
+              return toPier < Math.abs(p.u) * (prm.steepLead ?? 3) || left > 2;
+            },
+          },
+          {
+            note: 'Parallel zum Steg aufschießen: Ruder herum, Fahrt mit kurzem Rückwärtsschub wegnehmen',
+            timeout: 40,
+            tick: (p) => {
+              const err = wrapAngle(fin().psi - p.psi);
+              const lever = p.u > 0.35 ? -0.5 : p.u > 0.12 ? -0.3 : p.u < -0.1 ? 0.3 : Math.abs(err) > 0.2 ? 0.3 : 0;
+              p.set(lever, clamp(2.2 * err - 2.5 * p.r, -1, 1));
+              return Math.abs(err) < 0.15 && Math.abs(p.u) < 0.2;
+            },
+          },
+        ];
+      })()
+    : [];
   return [
-    ...approachAlongside(s1, () => fin().psi, prm),
+    ...(prm.steep ? steep : approachAlongside(s1, () => fin().psi, prm)),
     {
       note: 'Langsam an den Steg, Vorspring von der Mittelklampe zum Poller achteraus',
       timeout: 120,
