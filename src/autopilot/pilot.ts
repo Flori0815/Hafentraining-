@@ -29,6 +29,9 @@ export const TRACK = { kx: 0.3, kv: 1, soft: 0.8 };
  * - ki: lernender Anteil – gleicht bleibenden Versatz zur Bahn während der Fahrt aus
  * - thruster: Bugstrahlruder (falls vorhanden) hält den Kurs bei wenig Fahrt
  */
+/** Vor scharfen Ecken der Bahn langsamer (je Fahrt aus den Plan-Parametern) */
+export const CORNER = { slow: 0, speed: 0.6 };
+
 export const WIND = { helm: 0, crab: 0, ki: 0, thruster: 0, current: 0 };
 
 export class Pilot {
@@ -347,6 +350,18 @@ export class Pilot {
     // langsamer in engen Kurven und kurz vor dem Ende
     let vv = v;
     if (err > 45 * DEG) vv = Math.min(vv, 0.7);
+    // vor einer scharfen Ecke der Bahn rechtzeitig Fahrt herausnehmen (enger Wendekreis nur bei wenig Fahrt)
+    if (CORNER.slow) {
+      let dist = segs[best.k].len - best.s;
+      for (let j = best.k; j < segs.length - 1 && dist < 40; j++) {
+        const turn = Math.abs(wrapAngle(hdg(segs[j + 1].t) - hdg(segs[j].t)));
+        if (turn > 45 * DEG) {
+          vv = Math.min(vv, CORNER.speed + dist * 0.025);
+          break;
+        }
+        dist += segs[j + 1].len;
+      }
+    }
     if (brakeAtEnd && toEnd < 15) vv = Math.min(vv, Math.max(endSpeed, 0.2 + toEnd * 0.06));
     // rückwärts (Heck voran): langsamer, Ruder wirkt umgekehrt
     if (astern) vv = Math.min(vv, 0.8);
@@ -387,14 +402,29 @@ export interface RunResult {
 }
 
 /** Phasen nacheinander ausführen, bis die Aufgabe erfüllt ist. */
+/**
+ * Aussichtslose Fahrten früh beenden (Training): rührt sich das Boot so viele
+ * Sekunden kaum (unter 1,5 m, unter 15° gedreht) und ist noch keine Leine fest,
+ * hängt es irgendwo fest. 0 = aus.
+ */
+export const STUCK = { after: 0 };
+
 export function runPhases(sim: Simulation, phases: Phase[], maxTime = 400, trace?: (msg: string) => void): RunResult {
   const p = new Pilot(sim);
   p.trace = trace;
   const stepsPerTick = Math.round(240 / PILOT_HZ);
   let i = 0;
   let started = -1;
+  let anchor = { x: sim.yacht.state.pos.x, y: sim.yacht.state.pos.y, psi: sim.yacht.state.psi, t: 0 };
   while (sim.time < maxTime) {
     if (sim.status.completed) return { ok: true, reason: 'erfüllt', time: sim.time };
+    if (STUCK.after && sim.stepCount % 240 === 0) {
+      const st = sim.yacht.state;
+      if (Math.hypot(st.pos.x - anchor.x, st.pos.y - anchor.y) > 1.5 || Math.abs(wrapAngle(st.psi - anchor.psi)) > 0.26 || sim.lines.lines.length)
+        anchor = { x: st.pos.x, y: st.pos.y, psi: st.psi, t: sim.time };
+      else if (sim.time - anchor.t > STUCK.after)
+        return { ok: false, reason: `Phase ${i + 1} (${phases[i]?.note ?? '–'}) festgefahren`, time: sim.time };
+    }
     if (sim.stepCount % stepsPerTick === 0) {
       if (i >= phases.length) return { ok: false, reason: 'Phasen beendet, Aufgabe nicht erfüllt', time: sim.time };
       const ph = phases[i];

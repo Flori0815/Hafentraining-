@@ -54,6 +54,8 @@ export const SPACE: Dim[] = [
   { key: 'pivotThr', kind: 'num', min: 0.25, max: 0.8 },
   { key: 'pivotBallAt', kind: 'num', min: -4, max: 1 },
   { key: 'pivotBallX', kind: 'num', min: 1.2, max: 3.5 },
+  { key: 'cornerSlow', kind: 'bool', p: 0.5 },
+  { key: 'cornerSpeed', kind: 'num', min: 0.3, max: 0.9 },
   { key: 'departLuv', kind: 'bool', p: 0.5 },
   { key: 'departSpeed', kind: 'num', min: 0.25, max: 1.6 },
   { key: 'departKick', kind: 'bool', p: 0.6 },

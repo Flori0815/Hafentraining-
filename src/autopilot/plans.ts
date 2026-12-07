@@ -12,7 +12,7 @@ import { mooredPose, mooringPlan, pierSide } from '../sim/mooring';
 import type { Simulation } from '../sim/simulation';
 import type { Orientation } from '../tasks/types';
 import { WaterGrid } from './planner';
-import { hdg, retryLoop, TRACK, type Phase, type Pilot } from './pilot';
+import { CORNER, hdg, retryLoop, TRACK, type Phase, type Pilot } from './pilot';
 
 export interface PlanParams {
   /** Fahrt im Fahrwasser [m/s] */
@@ -93,6 +93,9 @@ export interface PlanParams {
   pivotBallAt?: number;
   /** Abstand des Ballfenders vom Bug [m] */
   pivotBallX?: number;
+  /** vor scharfen Ecken der Bahn (Abzweig in eine Gasse) langsamer werden, bis auf cornerSpeed [m/s] */
+  cornerSlow?: boolean;
+  cornerSpeed?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -200,7 +203,8 @@ function travelPhase(target: () => Vec2, cruise: number, note?: string, endSpeed
         return false;
       }
       p.asternPower = astern;
-      const done = p.followPath(path!, cruise, 3, true, endSpeed, astern);
+      // Ecken früher anschneiden, je mehr Fahrt (Wendekreis), wenn das Abbremsen vor Ecken aktiv ist
+      const done = p.followPath(path!, cruise, CORNER.slow ? 3 + 6 * Math.abs(p.u) : 3, true, endSpeed, astern);
       if (done) p.asternPower = false;
       return done;
     },
