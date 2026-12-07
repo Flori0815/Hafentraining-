@@ -1,4 +1,7 @@
 // Strategien vergleichen: npm run strategies [-- --budget N] [--jobs J] [id-Teil …]
+//   --emit datei.json  nur trainieren und die Ergebnisse in die Datei schreiben (ein Teil des Trainings in GitHub Actions)
+//   --part i/n         nur jeden n-ten Strategie-Lauf ab i (für die Verteilung auf n Runner)
+//   --collect ordner   Ergebnisse aller Teile einsammeln: Musterlösungen übernehmen, Tipps und Übersichten schreiben
 //
 // Für jede Aufgabe wird jede passende, umgesetzte Strategie aus dem Katalog
 // (src/autopilot/strategies.ts) getrennt trainiert: ihre Parameter sind fest,
@@ -8,7 +11,7 @@
 // - src/tasks/tips.generated.ts: bewährte Strategien als Tipps, wenn mehrere
 //   eine Aufgabe gut (ab ★★) lösen – die App zeigt sie in der Einweisung
 // - bessere Fahrten werden zur Musterlösung (danach Übersicht neu aufbauen)
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -20,10 +23,16 @@ import { runRank } from '../src/solutions/myRuns';
 
 const args = process.argv.slice(2);
 const valueOf = (flag: string) => (args.includes(flag) ? args.indexOf(flag) + 1 : -1);
-const budget = Number(args[valueOf('--budget')]) || 30;
+const valueFlags = ['--budget', '--jobs', '--emit', '--collect', '--part'];
+let budget = Number(args[valueOf('--budget')]) || 30;
 const jobs = Number(args[valueOf('--jobs')]) || Math.max(1, cpus().length);
-const ids = args.filter((a, i) => !a.startsWith('--') && i !== valueOf('--budget') && i !== valueOf('--jobs'));
-const list = ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
+const emit = valueOf('--emit') > 0 ? args[valueOf('--emit')] : null;
+const collect = valueOf('--collect') > 0 ? args[valueOf('--collect')] : null;
+// --part i/n: nur jeden n-ten Strategie-Lauf ab i (verteiltes Training)
+const [partI, partN] = valueOf('--part') > 0 ? args[valueOf('--part')].split('/').map(Number) : [0, 1];
+const ids = args.filter((a, i) => !a.startsWith('--') && !valueFlags.some((f) => i === valueOf(f)));
+// exakte IDs (aus dem Workflow) oder Teile davon
+const list = ids.length ? TASKS.filter((t) => ids.includes(t.id) || ids.some((i) => !TASKS.some((x) => x.id === i) && t.id.includes(i))) : TASKS;
 const solDir = join(process.cwd(), 'public', 'solutions');
 const tmp = mkdtempSync(join(tmpdir(), 'hafentraining-strat-'));
 
@@ -44,12 +53,17 @@ interface Outcome {
 }
 
 const jobsList: Job[] = [];
-for (const t of list) {
+for (const t of collect ? [] : list) {
   const h = buildScenario(t.harbor);
   const berth = h.berths.find((b) => b.id === t.goal.berth)!;
   for (const s of strategiesFor(t, berth.kind)) jobsList.push({ t, s });
 }
-console.log(`${jobsList.length} Strategie-Läufe für ${list.length} Aufgaben, je bis zu ${budget} Fahrten, ${jobs} parallel …`);
+if (partN > 1) {
+  const mine = jobsList.filter((_, k) => k % partN === partI);
+  jobsList.length = 0;
+  jobsList.push(...mine);
+}
+if (!collect) console.log(`${jobsList.length} Strategie-Läufe für ${list.length} Aufgaben, je bis zu ${budget} Fahrten, ${jobs} parallel …`);
 
 const run = (j: Job, n: number) =>
   new Promise<Outcome>((resolve, reject) => {
@@ -76,7 +90,7 @@ const run = (j: Job, n: number) =>
     });
   });
 
-const outcomes: Outcome[] = [];
+let outcomes: Outcome[] = [];
 let next = 0;
 await Promise.all(
   Array.from({ length: Math.min(jobs, jobsList.length) }, async () => {
@@ -90,6 +104,25 @@ await Promise.all(
   }),
 );
 rmSync(tmp, { recursive: true, force: true });
+
+if (emit) {
+  writeFileSync(emit, JSON.stringify({ budget, outcomes }));
+  console.log(`${outcomes.length} Ergebnisse nach ${emit} geschrieben.`);
+  process.exit(0);
+}
+// eingesammelte Teile (GitHub Actions): Ergebnisse aller Runner zusammenführen
+let collected: (typeof TASKS)[number][] = [];
+if (collect) {
+  for (const f of readdirSync(collect, { recursive: true }) as string[]) {
+    if (!f.endsWith('.json')) continue;
+    const part = JSON.parse(readFileSync(join(collect, f), 'utf8')) as { budget: number; outcomes: Outcome[] };
+    outcomes = outcomes.concat(part.outcomes);
+    budget = part.budget;
+  }
+  collected = TASKS.filter((t) => outcomes.some((o) => o.task === t.id));
+  console.log(`${outcomes.length} Ergebnisse für ${collected.length} Aufgaben eingesammelt.`);
+}
+const done = collect ? collected : list;
 
 // bessere Fahrten als Musterlösung übernehmen
 let adopted = 0;
@@ -110,7 +143,7 @@ const name = (id: string) => STRATEGIES.find((s) => s.id === id)!;
 const rank = (a: Outcome, b: Outcome) => Number(b.solved) - Number(a.solved) || b.stars - a.stars || a.hardContacts - b.hardContacts || a.contacts - b.contacts || a.time - b.time;
 const tips: Record<string, { strategy: string; name: string; how: string; stars: number; time: number }[]> = {};
 const rows: string[] = [];
-for (const t of list) {
+for (const t of done) {
   const os = (byTask.get(t.id) ?? []).sort(rank);
   if (!os.length) continue;
   // gleiche Fahrt mit anderem Namen (Strategie wirkte nicht) nur einmal zählen
@@ -134,7 +167,7 @@ if (existsSync(tipsFile)) {
   const m = /export const TIPS[^=]*= (\{[\s\S]*\});/.exec(readFileSync(tipsFile, 'utf8'));
   if (m) all = JSON.parse(m[1]);
 }
-for (const t of list) delete all[t.id];
+for (const t of done) delete all[t.id];
 Object.assign(all, tips);
 const sorted = Object.fromEntries(Object.entries(all).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(
@@ -146,7 +179,7 @@ mkdirSync(join(process.cwd(), 'docs', 'strategien'), { recursive: true });
 // Ergebnisse: bisherige Zeilen behalten, die neu verglichenen Aufgaben ersetzen
 const resFile = join(process.cwd(), 'docs', 'strategien', 'ergebnisse.md');
 const rowId = (r: string) => /^\| ([^ |]+) \|/.exec(r)?.[1];
-const fresh = new Set(list.map((t) => t.id));
+const fresh = new Set(done.map((t) => t.id));
 const oldRows = existsSync(resFile)
   ? readFileSync(resFile, 'utf8')
       .split('\n')
