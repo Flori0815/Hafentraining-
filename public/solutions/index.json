@@ -3,9 +3,9 @@
  "solutions": {
   "ablegen-achterspring": {
    "solved": true,
-   "time": 245.05833333319262,
+   "time": 122.47916666663744,
    "stars": 1,
-   "contacts": 10,
+   "contacts": 2,
    "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -39,18 +39,18 @@
   },
   "ablegen-box-strom": {
    "solved": true,
-   "time": 155.0666666666078,
-   "stars": 2,
-   "contacts": 1,
+   "time": 167.44999999992987,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "ablegen-enge-box": {
    "solved": true,
-   "time": 114.3916666666448,
-   "stars": 2,
-   "contacts": 1,
+   "time": 117.22499999997555,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -111,10 +111,10 @@
   },
   "ablegen-langkieler-luecke-b": {
    "solved": true,
-   "time": 216.52083333321858,
-   "stars": 1,
+   "time": 301.8041666664744,
+   "stars": 2,
    "contacts": 5,
-   "hardContacts": 2,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Langkiel)"
   },
@@ -166,10 +166,10 @@
   },
   "ablegen-vorspring": {
    "solved": true,
-   "time": 102.01666666665605,
+   "time": 92.32916666666486,
    "stars": 1,
-   "contacts": 2,
-   "hardContacts": 2,
+   "contacts": 1,
+   "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -211,9 +211,9 @@
   },
   "box-rueckwaerts": {
    "solved": true,
-   "time": 230.37083333320598,
-   "stars": 2,
-   "contacts": 1,
+   "time": 175.69166666658904,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -239,10 +239,10 @@
   },
   "box-stroemung": {
    "solved": true,
-   "time": 201.79999999989863,
-   "stars": 1,
-   "contacts": 2,
-   "hardContacts": 1,
+   "time": 247.39999999985716,
+   "stars": 2,
+   "contacts": 4,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -267,9 +267,9 @@
   },
   "einhand-ablegen-auflandig": {
    "solved": true,
-   "time": 210.09166666655776,
+   "time": 148.5791666666137,
    "stars": 1,
-   "contacts": 4,
+   "contacts": 1,
    "hardContacts": 1,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -285,7 +285,7 @@
   },
   "einhand-ablegen-box-wind": {
    "solved": true,
-   "time": 170.71666666659357,
+   "time": 155.0208333332745,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -303,7 +303,7 @@
   },
   "einhand-ablegen-sturm": {
    "solved": true,
-   "time": 159.84166666660346,
+   "time": 149.6333333332794,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -312,7 +312,7 @@
   },
   "einhand-box-flaute": {
    "solved": true,
-   "time": 291.6999999998169,
+   "time": 265.3999999998408,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -320,21 +320,20 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-box-seitenwind": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 476.1999999996491,
+   "stars": 1,
+   "contacts": 11,
+   "hardContacts": 5,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-laengsseits-ablandig": {
    "solved": true,
-   "time": 288.1999999998201,
+   "time": 320.5999999997906,
    "stars": 1,
-   "contacts": 5,
-   "hardContacts": 3,
+   "contacts": 6,
+   "hardContacts": 2,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -349,7 +348,7 @@
   },
   "einhand-manoeverleinen-box": {
    "solved": true,
-   "time": 452.7999999996704,
+   "time": 357.8999999997567,
    "stars": 2,
    "contacts": 2,
    "hardContacts": 0,
@@ -358,7 +357,7 @@
   },
   "eng-ablegen": {
    "solved": true,
-   "time": 119.42083333330689,
+   "time": 88.83750000000137,
    "stars": 1,
    "contacts": 1,
    "hardContacts": 1,
@@ -376,10 +375,10 @@
   },
   "eng-box-vorwaerts": {
    "solved": true,
-   "time": 516.9333333330127,
+   "time": 307.89999999980216,
    "stars": 1,
-   "contacts": 15,
-   "hardContacts": 9,
+   "contacts": 5,
+   "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -395,9 +394,9 @@
   },
   "laengsseits-ablandig": {
    "solved": true,
-   "time": 208.1999999998928,
-   "stars": 2,
-   "contacts": 1,
+   "time": 90.63749999999973,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -440,10 +439,10 @@
   },
   "langkieler-box": {
    "solved": true,
-   "time": 131.1249999999629,
-   "stars": 1,
+   "time": 131.5874999999625,
+   "stars": 2,
    "contacts": 1,
-   "hardContacts": 1,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Langkiel)"
   },
@@ -476,19 +475,19 @@
   },
   "seiten-ablegen-einhand": {
    "solved": true,
-   "time": 294.26249999981457,
+   "time": 239.64166666653088,
    "stars": 1,
-   "contacts": 10,
-   "hardContacts": 2,
+   "contacts": 5,
+   "hardContacts": 1,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-ablegen-g1": {
    "solved": true,
-   "time": 125.2333333333016,
-   "stars": 1,
+   "time": 137.254166666624,
+   "stars": 2,
    "contacts": 1,
-   "hardContacts": 1,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -522,16 +521,16 @@
   },
   "seiten-g1-vorwaerts": {
    "solved": true,
-   "time": 208.39999999989263,
-   "stars": 1,
-   "contacts": 5,
-   "hardContacts": 1,
+   "time": 196.49999999990345,
+   "stars": 2,
+   "contacts": 3,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "seiten-g2-rueckwaerts": {
    "solved": true,
-   "time": 311.9458333331318,
+   "time": 294.8416666664807,
    "stars": 1,
    "contacts": 7,
    "hardContacts": 2,
@@ -540,9 +539,9 @@
   },
   "seiten-g2-wahl": {
    "solved": true,
-   "time": 272.0791666665014,
+   "time": 264.49999999984163,
    "stars": 1,
-   "contacts": 10,
+   "contacts": 7,
    "hardContacts": 2,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"

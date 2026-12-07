@@ -110,6 +110,12 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.  
 **Quelle:** YACHT (Mittelspring), eigene Fahrt (laengsseits-ablandig)
 
+### Steil gegen den Wind anlaufen, Mittelspring
+
+**Wann:** ablandiger Wind  
+**Wie:** Nicht parallel anlaufen – parallel und langsam versetzt der Wind das Boot vom Steg weg. Steil (35–45°) und zügig auf den Steg zu, kurz davor parallel aufschießen und mit Rückwärtsschub aufstoppen, Mittelspring zum Poller achteraus legen und belegen, in sie eindampfen.  
+**Quelle:** eigene Fahrt (laengsseits-ablandig, ★★★)
+
 ### Ohne Aufstoppen mit Vorhalt in den Anlauf
 
 **Wann:** ablandiger Wind  
