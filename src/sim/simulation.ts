@@ -113,6 +113,8 @@ export class Simulation {
   stepCount = 0;
   /** läuft eine Aufzeichnung mit, werden Eingaben und Aktionen festgehalten */
   recorder: Recorder | null = null;
+  /** ohne Anzeige rechnen (Autopilot, Training): Checkliste/Hinweise der Aufgabe werden nicht aufgebaut */
+  quiet = false;
   /** Wiedergabe einer Aufzeichnung (Musterlösung) */
   replayer: Replayer | null = null;
   private accumulator = 0;
@@ -408,6 +410,11 @@ export class Simulation {
     const moored = this.status.inBerth && orientOk && linesOk && engineOk;
     this.status.moored = moored;
     this.status.stableFor = moored && calm ? this.status.stableFor + dt : 0;
+    // ohne Anzeige (Autopilot-Training): Checkliste und Hinweise nicht aufbauen
+    if (this.quiet) {
+      if (this.status.stableFor >= STABLE_SECONDS) this.complete('Festgemacht', berth.id, berth.label);
+      return;
+    }
 
     const list: ChecklistItem[] = [{ label: 'Boot in der Markierung', done: this.status.inBerth }];
     if (orientation) list.push({ label: ORIENTATION_LABEL[orientation], done: this.status.inBerth && orientOk });
@@ -453,7 +460,21 @@ export class Simulation {
 }
 
 /** Punkt im Polygon oder höchstens `tol` Meter außerhalb (Fender, Scheuerleiste). */
+const polyBoxCache = new WeakMap<Vec2[], { minX: number; minY: number; maxX: number; maxY: number }>();
 function insideWithTolerance(p: Vec2, poly: Vec2[], tol: number): boolean {
+  // weit außerhalb des umschließenden Rechtecks: sicher nicht drin (schnell, Ergebnis unverändert)
+  let b = polyBoxCache.get(poly);
+  if (!b) {
+    b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const q of poly) {
+      b.minX = Math.min(b.minX, q.x);
+      b.minY = Math.min(b.minY, q.y);
+      b.maxX = Math.max(b.maxX, q.x);
+      b.maxY = Math.max(b.maxY, q.y);
+    }
+    polyBoxCache.set(poly, b);
+  }
+  if (p.x < b.minX - tol - 1e-9 || p.x > b.maxX + tol + 1e-9 || p.y < b.minY - tol - 1e-9 || p.y > b.maxY + tol + 1e-9) return false;
   if (pointInPolygon(p, poly)) return true;
   for (let i = 0; i < poly.length; i++) {
     if (dist(p, closestOnSegment(p, poly[i], poly[(i + 1) % poly.length])) <= tol) return true;

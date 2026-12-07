@@ -3,7 +3,7 @@
  * (Stege, Mauern, andere Boote). Penalty-Verfahren mit Feder/Dämpfer
  * (entspricht Fender/Scheuerleiste) und Coulomb-Reibung.
  */
-import { closestOnSegment, dot, pointInPolygon, sub, type Vec2 } from './vec';
+import { clamp, dot, pointInPolygon, sub, type Vec2 } from './vec';
 import type { ExternalForce, Yacht } from './yacht';
 import type { FenderCollider } from './fenders';
 
@@ -45,20 +45,50 @@ const STIFFNESS = 1.5e5; // N/m
 const FRICTION = 0.3;
 
 function closestOnPolygon(p: Vec2, poly: Vec2[]): { point: Vec2; dist: number; edgeNormal: Vec2 } {
-  let best = { point: poly[0], dist: Infinity, edgeNormal: { x: 0, y: 0 } };
-  for (let i = 0; i < poly.length; i++) {
+  // ohne Zwischenobjekte (heißer Pfad); dieselbe Rechnung wie closestOnSegment, Ergebnis bitgleich
+  let bx = poly[0].x;
+  let by = poly[0].y;
+  let bd = Infinity;
+  let bi = -1;
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
     const a = poly[i];
-    const b = poly[(i + 1) % poly.length];
-    const q = closestOnSegment(p, a, b);
-    const d = Math.hypot(p.x - q.x, p.y - q.y);
-    if (d < best.dist) {
-      const ex = b.x - a.x;
-      const ey = b.y - a.y;
-      const l = Math.hypot(ex, ey) || 1;
-      best = { point: q, dist: d, edgeNormal: { x: ey / l, y: -ex / l } };
+    const b = poly[(i + 1) % n];
+    const abx = b.x - a.x;
+    const aby = b.y - a.y;
+    const l2 = abx * abx + aby * aby;
+    let qx: number;
+    let qy: number;
+    if (l2 < 1e-12) {
+      qx = a.x;
+      qy = a.y;
+    } else {
+      const t = clamp(((p.x - a.x) * abx + (p.y - a.y) * aby) / l2, 0, 1);
+      qx = a.x + abx * t;
+      qy = a.y + aby * t;
+    }
+    const d = Math.hypot(p.x - qx, p.y - qy);
+    if (d < bd) {
+      bd = d;
+      bx = qx;
+      by = qy;
+      bi = i;
     }
   }
-  return best;
+  if (bi < 0) return { point: poly[0], dist: Infinity, edgeNormal: { x: 0, y: 0 } };
+  const a = poly[bi];
+  const b = poly[(bi + 1) % n];
+  const ex = b.x - a.x;
+  const ey = b.y - a.y;
+  const l = Math.hypot(ex, ey) || 1;
+  return { point: l2Point(bx, by, a, b), dist: bd, edgeNormal: { x: ey / l, y: -ex / l } };
+}
+
+/** Wie closestOnSegment: bei entarteter Kante ist der Punkt die Ecke selbst (gleiches Objekt). */
+function l2Point(x: number, y: number, a: Vec2, b: Vec2): Vec2 {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  return abx * abx + aby * aby < 1e-12 ? a : { x, y };
 }
 
 function bbox(poly: Vec2[]): { minX: number; minY: number; maxX: number; maxY: number } {
@@ -136,12 +166,36 @@ export class CollisionSystem {
     };
 
     // Fender: Kreis um den Fendermittelpunkt gegen Dalben und Polygone
+    // nur Dalben in der Nähe der Fender prüfen (Rechteck um alle Fender plus Reichweite) – Ergebnis unverändert
+    let nearPiles: CircleObstacle[] = [];
+    if (fenders.length) {
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      let rMax = 0;
+      for (const f of fenders) {
+        const c = yacht.toWorld(f.pos);
+        if (c.x < x0) x0 = c.x;
+        if (c.y < y0) y0 = c.y;
+        if (c.x > x1) x1 = c.x;
+        if (c.y > y1) y1 = c.y;
+        if (f.r > rMax) rMax = f.r;
+      }
+      nearPiles = this.circles.filter((pl) => {
+        const m = rMax + pl.radius;
+        return pl.pos.x >= x0 - m && pl.pos.x <= x1 + m && pl.pos.y >= y0 - m && pl.pos.y <= y1 + m;
+      });
+    }
     for (const f of fenders) {
       const c = yacht.toWorld(f.pos);
       const damping = dampingFor(f.k);
-      for (const pile of this.circles) {
+      for (const pile of nearPiles) {
         const dx = c.x - pile.pos.x;
         const dy = c.y - pile.pos.y;
+        // schneller Ausschluss (rechteckig), bevor die Wurzel gezogen wird – Ergebnis unverändert
+        const rr = f.r + pile.radius;
+        if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
         const d = Math.hypot(dx, dy);
         const reach = f.r + pile.radius;
         if (d >= reach || d < 1e-9) continue;
@@ -192,9 +246,14 @@ export class CollisionSystem {
     }
 
     // Dalben
+    const hr = hullRadius(yacht, center, hull);
     for (const c of this.circles) {
       if (c.pos.x < hb.minX - c.radius || c.pos.x > hb.maxX + c.radius) continue;
       if (c.pos.y < hb.minY - c.radius || c.pos.y > hb.maxY + c.radius) continue;
+      // außerhalb des Umkreises um den Rumpf: kein Kontakt möglich (spart die teure Konturprüfung)
+      const ddx = c.pos.x - center.x;
+      const ddy = c.pos.y - center.y;
+      if (ddx * ddx + ddy * ddy > (hr + c.radius) * (hr + c.radius)) continue;
       const inside = pointInPolygon(c.pos, hull);
       const cp = closestOnPolygon(c.pos, hull);
       if (!inside && cp.dist >= c.radius) continue;
@@ -238,6 +297,18 @@ export class CollisionSystem {
     }
     return forces;
   }
+}
+
+/** Radius eines Kreises um `center`, der die Rumpfkontur sicher enthält (großzügig gerundet). */
+function hullRadius(_yacht: Yacht, center: Vec2, hull: Vec2[]): number {
+  let r2 = 0;
+  for (const p of hull) {
+    const dx = p.x - center.x;
+    const dy = p.y - center.y;
+    const d = dx * dx + dy * dy;
+    if (d > r2) r2 = d;
+  }
+  return Math.sqrt(r2) + 1e-6;
 }
 
 function worldToBodyRel(p: Vec2, center: Vec2, psi: number): Vec2 {

@@ -79,6 +79,7 @@ export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) =>
   ASTERN_WIND.minKn = params.asternWind ?? 0;
   Object.assign(CORNER, { slow: params.cornerSlow ? 1 : 0, speed: params.cornerSpeed ?? 0.6 });
   const sim = simForTask(t);
+  sim.quiet = true;
   const d0 = goalDistance(sim) || 1;
   const rec = new Recorder(sim);
   sim.recorder = rec;
