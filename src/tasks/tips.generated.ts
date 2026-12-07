@@ -227,6 +227,22 @@ export const TIPS: Record<string, TaskTip[]> = {
       "time": 225
     }
   ],
+  "laengsseits-ablandig": [
+    {
+      "strategy": "laengs-ohne-halt",
+      "name": "Ohne Aufstoppen mit Vorhalt in den Anlauf",
+      "how": "Nicht vor der Lücke aufstoppen und auf der Stelle drehen – ein stehendes Boot treibt sofort vom Steg weg. Mit Fahrt parallel in den Anlauf, den Bug etwas zum Steg vorhalten (die Abdrift ausgleichen), erst neben dem Liegeplatz aufstoppen.",
+      "stars": 2,
+      "time": 208
+    },
+    {
+      "strategy": "laengs-mittelspring",
+      "name": "In die Mittelspring eindampfen",
+      "how": "Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.",
+      "stars": 2,
+      "time": 116
+    }
+  ],
   "laengsseits-auflandig": [
     {
       "strategy": "laengs-mittelspring",
