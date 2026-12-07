@@ -330,12 +330,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-laengsseits-ablandig": {
-   "solved": false,
-   "failure": "Phase 7 abgebrochen",
-   "time": 251.4,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 288.1999999998201,
+   "stars": 1,
+   "contacts": 5,
+   "hardContacts": 3,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -349,11 +348,10 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "einhand-manoeverleinen-box": {
-   "solved": false,
-   "failure": "Phase 9 (An den Leinen rückwärts hinein: dosiert fieren, die Seite, zu der das Heck soll, mehr halten) Zeitlimit",
-   "time": 409.8,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 452.7999999996704,
+   "stars": 2,
+   "contacts": 2,
    "hardContacts": 0,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -396,11 +394,10 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "laengsseits-ablandig": {
-   "solved": false,
-   "failure": "Phase 2 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
-   "time": 240.1,
-   "stars": 0,
-   "contacts": 0,
+   "solved": true,
+   "time": 208.1999999998928,
+   "stars": 2,
+   "contacts": 1,
    "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
@@ -469,12 +466,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "luecke-b-ablandig": {
-   "solved": false,
-   "failure": "Phase 2 (Parallel zum Steg ansteuern, etwas Abstand halten) Zeitlimit",
-   "time": 240.1,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 111.47499999998078,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
