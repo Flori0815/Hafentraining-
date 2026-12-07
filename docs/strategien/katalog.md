@@ -46,6 +46,12 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Mit dem Strom an der Box vorbei, gleich dahinter mit Fahrt wenden (Ruder hart, kräftig Gas). Gegen den Strom dicht vor den Dalben langsam zurück – der Strom von vorn gibt Ruderwirkung bei wenig Fahrt über Grund. Etwas stromauf der Box aufstoppen, Bug zur Box und gegen den Strom vorhalten, zügig hinein.  
 **Quelle:** eigene Fahrt (box-stroemung), Skipper-Hinweis: „in der Gasse drehen und gegen die Strömung einfahren“
 
+### Gegen den Strom um die Dalbe eindrehen
+
+**Wann:** Strom längs der Gasse  
+**Wie:** Mit dem Strom an der Box vorbei, in der Gasse wenden. Gegen den Strom dicht an der Dalbenreihe entlang, bis der Bug an der Dalbe stromab (bei Strom von Bb: der Stb-Dalbe der Box) ist. Dann hart zur Box gegen die Dalbe lenken – das Boot dreht um sie, der Strom drückt es dagegen. Ballfender an die Bugschulter zur Dalbe, dann gerade hinein.  
+**Quelle:** Skipper-Hinweis und eigene Fahrt (box-stroemung)
+
 ### Slipleine um die Dalbe zurück auf die Cockpit-Winsch *(noch nicht im Autopiloten)*
 
 **Wann:** Einhand, Seitenwind  

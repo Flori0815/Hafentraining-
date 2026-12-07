@@ -238,12 +238,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "box-stroemung": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 201.79999999989863,
+   "stars": 1,
+   "contacts": 2,
+   "hardContacts": 1,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
