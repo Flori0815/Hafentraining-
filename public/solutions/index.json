@@ -146,12 +146,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "ablegen-sturm-box": {
-   "solved": false,
-   "failure": "Phase 2 (Rückwärts gerade aus der Box) Zeitlimit",
-   "time": 90.2,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 277.1666666664968,
+   "stars": 1,
+   "contacts": 13,
+   "hardContacts": 7,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
