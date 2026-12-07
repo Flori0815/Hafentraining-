@@ -220,10 +220,10 @@
   },
   "box-seitenwind": {
    "solved": true,
-   "time": 256.46249999984894,
-   "stars": 1,
-   "contacts": 4,
-   "hardContacts": 1,
+   "time": 236.6999999998669,
+   "stars": 2,
+   "contacts": 3,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -378,12 +378,11 @@
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
   "eng-box-vorwaerts": {
-   "solved": false,
-   "failure": "Zeitlimit",
-   "time": 600,
-   "stars": 0,
-   "contacts": 0,
-   "hardContacts": 0,
+   "solved": true,
+   "time": 516.9333333330127,
+   "stars": 1,
+   "contacts": 15,
+   "hardContacts": 9,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },

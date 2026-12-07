@@ -37,7 +37,7 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 ### In Luv aufstoppen und vor die Box versetzen lassen
 
 **Wann:** kräftiger Seitenwind  
-**Wie:** In Luv vor der Box aufstoppen, Bug zur Box und etwas in den Wind. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Dann mit Vorhalt hinein.  
+**Wie:** Weit in Luv vor der Box aufstoppen, Bug zur Box. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Früh genug hinein – das Boot treibt weiter. Fällt der Bug trotz Hartruder ab: kräftiger Gasstoß, der Schraubenstrahl aufs Ruder dreht ihn zurück.  
 **Quelle:** eigene Fahrt (box-seitenwind)
 
 ### Slipleine um die Dalbe zurück auf die Cockpit-Winsch *(noch nicht im Autopiloten)*
