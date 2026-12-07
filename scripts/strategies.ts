@@ -66,13 +66,17 @@ if (partN > 1) {
 if (!collect) console.log(`${jobsList.length} Strategie-Läufe für ${list.length} Aufgaben, je bis zu ${budget} Fahrten, ${jobs} parallel …`);
 
 const run = (j: Job, n: number) =>
-  new Promise<Outcome>((resolve, reject) => {
+  new Promise<Outcome>((resolve) => {
     const out = join(tmp, `${n}.json`);
     const child = spawn(join(process.cwd(), 'node_modules', '.bin', 'vite-node'), ['scripts/train-worker.ts', j.t.id, String(budget), out, JSON.stringify(j.s.params ?? {})], {
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     child.on('exit', (code) => {
-      if (code !== 0) return reject(new Error(`${j.t.id}/${j.s.id}: abgebrochen (${code})`));
+      // ein abgestürzter Lauf zählt als ungelöst, statt das ganze Training abzubrechen
+      if (code !== 0) {
+        console.error(`${j.t.id}/${j.s.id}: abgebrochen (${code})`);
+        return resolve({ task: j.t.id, strategy: j.s.id, solved: false, stars: 0, time: 0, contacts: 0, hardContacts: 0, failure: `Trainingslauf abgebrochen (${code})`, rec: null });
+      }
       const w = JSON.parse(readFileSync(out, 'utf8')) as { best: Recording | null; bestFailure: Recording | null };
       const rec = w.best ?? w.bestFailure;
       const r = w.best?.result;

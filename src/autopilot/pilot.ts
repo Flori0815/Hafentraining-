@@ -321,6 +321,9 @@ export class Pilot {
    * `brakeAtEnd` = vor dem Ende langsamer werden.
    */
   followPath(path: Vec2[], v: number, preview = 3, brakeAtEnd = true, endSpeed = 0, astern = false): boolean {
+    // Bahn aus nur einem Punkt (Start und Ziel in derselben Rasterzelle): vom Boot aus dorthin
+    if (path.length < 2) path = [this.pos, path[0] ?? this.pos];
+    if (Math.hypot(path[1].x - path[0].x, path[1].y - path[0].y) < 1e-6 && path.length === 2) return true;
     const segs = path.slice(0, -1).map((a, k) => {
       const b = path[k + 1];
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1e-6;
