@@ -1,0 +1,26 @@
+{
+ "id": "heiligenhafen-uebersicht",
+ "zoom": 15,
+ "tile0": [
+  17383,
+  10460
+ ],
+ "tiles": [
+  5,
+  5
+ ],
+ "size": [
+  1280,
+  1280
+ ],
+ "center": {
+  "lat": 54.3745,
+  "lon": 11.005
+ },
+ "centerPx": [
+  691.0862222220749,
+  754.3365119928494
+ ],
+ "metersPerPixel": 2.782712899209392,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

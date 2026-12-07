@@ -1,0 +1,26 @@
+{
+ "id": "lemkenhafen-z18",
+ "zoom": 18,
+ "tile0": [
+  139143,
+  83612
+ ],
+ "tiles": [
+  5,
+  5
+ ],
+ "size": [
+  1280,
+  1280
+ ],
+ "center": {
+  "lat": 54.44552,
+  "lon": 11.08735
+ },
+ "centerPx": [
+  655.8424177840352,
+  694.3655302077532
+ ],
+ "metersPerPixel": 0.3472371761341139,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

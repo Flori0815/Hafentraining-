@@ -1,0 +1,26 @@
+{
+ "id": "heiligenhafen-z17",
+ "zoom": 17,
+ "tile0": [
+  69533,
+  41847
+ ],
+ "tiles": [
+  5,
+  7
+ ],
+ "size": [
+  1280,
+  1792
+ ],
+ "center": {
+  "lat": 54.3765,
+  "lon": 10.9845
+ },
+ "centerPx": [
+  597.6063999980688,
+  905.3067016713321
+ ],
+ "metersPerPixel": 0.6956443370676862,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}
