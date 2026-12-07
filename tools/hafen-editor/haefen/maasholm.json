@@ -6,19 +6,19 @@
   "lon": 9.9930739
  },
  "satellite": {
-  "id": "maasholm-z18",
+  "id": "maasholm-z19",
   "originPx": [
-   700,
-   700
+   1144,
+   1144
   ],
   "crop": [
-   180,
-   220,
-   1280,
-   1120
+   104,
+   184,
+   2304,
+   1984
   ]
  },
- "notes": "Abgezeichnet aus Esri World Imagery (Zoom 18, 0.35 m/px). Dalben und Boxenbreiten geschätzt.",
+ "notes": "Esri World Imagery Zoom 19 (0,17 m/px), Sommeraufnahme. Boxenreihen über die belegten Boxen gesehen; Dalbenpositionen an den Heckenden der Boote angenommen.",
  "elements": [
   {
    "type": "land",
@@ -211,7 +211,8 @@
    "side": 1,
    "count": 22,
    "length": 8,
-   "width": 4
+   "width": 4,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -259,7 +260,8 @@
    "side": 1,
    "count": 11,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -277,7 +279,8 @@
    "side": -1,
    "count": 11,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -310,7 +313,8 @@
    "side": 1,
    "count": 12,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -328,7 +332,8 @@
    "side": -1,
    "count": 12,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -346,7 +351,8 @@
    "side": 1,
    "count": 18,
    "length": 8,
-   "width": 4
+   "width": 4,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -364,7 +370,8 @@
    "side": -1,
    "count": 18,
    "length": 8,
-   "width": 4
+   "width": 4,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -396,8 +403,9 @@
    ],
    "side": 1,
    "count": 33,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -414,8 +422,9 @@
    ],
    "side": -1,
    "count": 33,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -447,8 +456,9 @@
    ],
    "side": 1,
    "count": 33,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -465,8 +475,9 @@
    ],
    "side": -1,
    "count": 33,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -498,8 +509,9 @@
    ],
    "side": 1,
    "count": 35,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -516,8 +528,9 @@
    ],
    "side": -1,
    "count": 35,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -549,8 +562,9 @@
    ],
    "side": 1,
    "count": 35,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -567,8 +581,9 @@
    ],
    "side": -1,
    "count": 35,
-   "length": 10,
-   "width": 4.2
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -605,7 +620,8 @@
    "side": 1,
    "count": 28,
    "length": 10,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "boxen",
@@ -623,7 +639,8 @@
    "side": -1,
    "count": 28,
    "length": 10,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false
   },
   {
    "type": "steg",
@@ -656,7 +673,8 @@
    "side": -1,
    "count": 35,
    "length": 9,
-   "width": 4.5
+   "width": 4.5,
+   "geschaetzt": false
   },
   {
    "type": "mole",

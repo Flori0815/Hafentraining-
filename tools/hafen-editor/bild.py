@@ -86,10 +86,15 @@ for e in h['elements']:
             p = (a[0] + u[0] * s, a[1] + u[1] * s)
             q = (p[0] + nrm[0] * e['length'], p[1] + nrm[1] * e['length'])
             d.line([P(p), P(q)], fill=(255, 230, 0, 170), width=1)
-            # Dalbe am äußeren Ende
+            # Dalbe am äußeren Ende (fehlt bei Liegeplätzen ohne Dalben, z. B. mit Heckanker)
+            if e.get('dalben') is False:
+                continue
             X, Y = P(q)
             r = 2 if K <= 2 else 3
-            d.ellipse((X - r, Y - r, X + r, Y + r), fill=(250, 60, 60, 255))
+            if e.get('geschaetzt'):
+                d.ellipse((X - r - 1, Y - r - 1, X + r + 1, Y + r + 1), outline=(250, 60, 60, 255), width=1)
+            else:
+                d.ellipse((X - r, Y - r, X + r, Y + r), fill=(250, 60, 60, 255))
 
 img = Image.alpha_composite(base, over)
 
@@ -111,10 +116,13 @@ D.text((pad, y), f"{h['name']} – Satellitenbild (links) und abgezeichnete Hafe
 bar = 50 / mpp * K
 D.rectangle((pad, y + 26, pad + bar, y + 32), fill=(0, 0, 0))
 D.text((pad + bar + 6, y + 22), '50 m', fill=(0, 0, 0), font=small)
-items = [('Land/Kai', STYLE['land'][0]), ('Strand', STYLE['strand'][0]), ('Mole', STYLE['mole'][0]), ('Steg', (205, 150, 80, 230)), ('Boxen', (255, 230, 0, 200)), ('Dalbe', (250, 60, 60, 255)), ('Fahrwasser', STYLE['fahrwasser'][1])]
+items = [('Land/Kai', STYLE['land'][0]), ('Strand', STYLE['strand'][0]), ('Mole', STYLE['mole'][0]), ('Steg', (205, 150, 80, 230)), ('Boxen', (255, 230, 0, 200)), ('Dalbe gesehen', (250, 60, 60, 255)), ('Dalbe geschätzt', (255, 255, 255, 255)), ('Fahrwasser', STYLE['fahrwasser'][1])]
 x = pad + bar + 60
 for name, col in items:
-    D.rectangle((x, y + 24, x + 14, y + 34), fill=col[:3] + (255,), outline=(0, 0, 0))
+    if name == 'Dalbe geschätzt':
+        D.ellipse((x + 2, y + 24, x + 12, y + 34), outline=(250, 60, 60), width=2)
+    else:
+        D.rectangle((x, y + 24, x + 14, y + 34), fill=col[:3] + (255,), outline=(0, 0, 0))
     D.text((x + 18, y + 22), name, fill=(0, 0, 0), font=small)
     x += 30 + len(name) * 7
 D.text((pad, y + 44), f"Bild: {meta['attribution']} · Zoom {meta['zoom']}, {mpp:.2f} m/px · {len(h['elements'])} Elemente", fill=(90, 90, 90), font=small)

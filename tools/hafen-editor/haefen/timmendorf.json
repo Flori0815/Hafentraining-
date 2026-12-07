@@ -6,19 +6,19 @@
   "lon": 11.374712
  },
  "satellite": {
-  "id": "timmendorf-z18",
+  "id": "timmendorf-z19",
   "originPx": [
-   720,
-   620
+   928,
+   728
   ],
   "crop": [
-   400,
-   400,
-   1060,
-   880
+   288,
+   288,
+   1608,
+   1248
   ]
  },
- "notes": "Abgezeichnet aus Esri World Imagery (Zoom 18, 0.35 m/px). Dalben und Boxenbreiten geschätzt.",
+ "notes": "Esri World Imagery Zoom 19 (0,18 m/px). Keine Dalben im Bild: Liegeplätze mit dem Bug an Mole und Steg, Lage aus den sichtbaren Booten.",
  "elements": [
   {
    "type": "strand",
@@ -233,8 +233,8 @@
    "label": "Nordmole innen",
    "pier": [
     [
-     0.0,
-     48.45
+     -14.04,
+     45.64
     ],
     [
      33.35,
@@ -242,9 +242,11 @@
     ]
    ],
    "side": 1,
-   "count": 8,
+   "count": 12,
    "length": 9,
-   "width": 3.8
+   "width": 3.8,
+   "geschaetzt": false,
+   "dalben": false
   },
   {
    "type": "steg",
@@ -277,7 +279,9 @@
    "side": 1,
    "count": 11,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false,
+   "dalben": false
   },
   {
    "type": "boxen",
@@ -295,7 +299,9 @@
    "side": -1,
    "count": 11,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false,
+   "dalben": false
   },
   {
    "type": "steg",
@@ -328,7 +334,9 @@
    "side": 1,
    "count": 8,
    "length": 8,
-   "width": 4.2
+   "width": 4.2,
+   "geschaetzt": false,
+   "dalben": false
   },
   {
    "type": "boxen",
@@ -344,9 +352,11 @@
     ]
    ],
    "side": -1,
-   "count": 22,
+   "count": 21,
    "length": 8,
-   "width": 3.6
+   "width": 3.6,
+   "geschaetzt": false,
+   "dalben": false
   },
   {
    "type": "fahrwasser",

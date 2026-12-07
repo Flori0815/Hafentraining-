@@ -14,7 +14,7 @@ const STYLE = {
   dalbe: { edge: '#fa3c3c', kind: 'point' },
   boot: { edge: '#fff', kind: 'point' },
 };
-const NEW_DEFAULTS = { steg: { width: 2.5 }, boxen: { side: 1, count: 10, length: 10, width: 4.2 }, dalbe: { r: 0.15 }, boot: { heading: 0, length: 10, beam: 3.4 } };
+const NEW_DEFAULTS = { steg: { width: 2.5 }, boxen: { side: 1, count: 10, length: 10, width: 4.2, geschaetzt: false }, dalbe: { r: 0.15 }, boot: { heading: 0, length: 10, beam: 3.4 } };
 
 const $ = (id) => document.getElementById(id);
 const cv = $('c');
@@ -123,9 +123,17 @@ function drawEl(e, selected) {
       ctx.moveTo(...toScr(p));
       ctx.lineTo(...toScr(q));
       ctx.stroke();
-      ctx.fillStyle = '#fa3c3c';
       const s = toScr(q);
-      ctx.fillRect(s[0] - 2, s[1] - 2, 4, 4);
+      if (e.dalben === false) continue;
+      if (e.geschaetzt) {
+        ctx.save();
+        ctx.strokeStyle = '#fa3c3c';
+        ctx.strokeRect(s[0] - 2.5, s[1] - 2.5, 5, 5);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#fa3c3c';
+        ctx.fillRect(s[0] - 2, s[1] - 2, 4, 4);
+      }
     }
   } else if (e.type === 'dalbe') {
     const s = toScr(e.pos);
@@ -180,11 +188,17 @@ function props() {
   const keys = Object.keys(e).filter((k) => !['type', 'poly', 'line', 'pier', 'pos'].includes(k));
   $('props').innerHTML =
     `<h2>${e.type}</h2>` +
-    keys.map((k) => `<label>${k}<input data-k="${k}" type="${typeof e[k] === 'number' ? 'number' : 'text'}" step="0.1" value="${e[k]}"></label>`).join('') +
+    keys
+      .map((k) =>
+        typeof e[k] === 'boolean'
+          ? `<label><input data-k="${k}" type="checkbox" ${e[k] ? 'checked' : ''}> ${k}</label>`
+          : `<label>${k}<input data-k="${k}" type="${typeof e[k] === 'number' ? 'number' : 'text'}" step="0.1" value="${e[k]}"></label>`,
+      )
+      .join('') +
     `<button id="del">Löschen</button>`;
   for (const inp of $('props').querySelectorAll('input'))
     inp.oninput = () => {
-      e[inp.dataset.k] = inp.type === 'number' ? Number(inp.value) : inp.value;
+      e[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? Number(inp.value) : inp.value;
       draw();
     };
   $('del').onclick = remove;
