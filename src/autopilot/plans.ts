@@ -116,6 +116,12 @@ export interface PlanParams {
   departRoll?: boolean;
   /** Aufstopp-Punkt vor der Box so viele Meter gegen den Versatz längs der Gasse vorhalten */
   stageLead?: number;
+  /** Heck voran in die Box gegen viel Versatz: rückwärts gegen Wind/Strom an der Dalbenreihe zurück; Abstand, wie weit vorbei, Fahrt, Vorlauf */
+  sternUp?: boolean;
+  sternUpGap?: number;
+  sternUpPast?: number;
+  sternUpSpeed?: number;
+  sternUpLead?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -172,8 +178,9 @@ function stopPhase(note?: string): Phase {
     timeout: 25,
     tick: (p) => {
       p.set(p.speedLever(0), 0);
-      // bei viel Wind treibt das Boot seitlich – dann zählt nur die Fahrt voraus/zurück
-      return Math.abs(p.u) < 0.12 && (Math.abs(p.y.state.v) < 0.3 || p.phaseTime > 8) && p.phaseTime > 0.5;
+      // bei viel Wind treibt das Boot seitlich – dann zählt nur die Fahrt voraus/zurück;
+      // in Böen wird es nie ganz ruhig: nach einer Weile genügt wenig Fahrt
+      return (Math.abs(p.u) < 0.12 || (p.phaseTime > 15 && Math.abs(p.u) < 0.3)) && (Math.abs(p.y.state.v) < 0.3 || p.phaseTime > 8) && p.phaseTime > 0.5;
     },
   };
 }
@@ -715,6 +722,49 @@ function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Ve
   ];
 }
 
+/**
+ * Heck voran in die Box gegen starken Versatz (Wind/Strom längs der Gasse):
+ * in Lee an der Box vorbei und dort aufstoppen – ohne zu wenden, der Bug zeigt
+ * nach Lee –, dann rückwärts gegen den Versatz an der Dalbenreihe zurück (das
+ * Heck läuft stabil in den Wind) und an der Box das Heck hineindrehen.
+ */
+function sternUpPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Vec2, intoBox: (g: BoxGeo) => number): Phase[] {
+  const L = sim.yacht.model.cfg.hull.loa;
+  // Linie parallel zur Dalbenreihe: Bootsmitte so weit vor den Dalben, dass das Boot beim Hineindrehen Platz hat
+  const lineAt = (along: number) => add(add(geo().mouth, geo().d, -(L / 2 + (prm.sternUpGap ?? 2))), up, along);
+  return [
+    {
+      note: 'In Lee an der Box vorbei – nicht wenden, der Bug bleibt in Lee',
+      timeout: 120,
+      tick: (p) => {
+        p.followLine(lineAt(40), lineAt(-60), Math.min(prm.cruise, prm.upCruise ?? 0.8));
+        // vorbei, sobald die Bootsmitte das Stück in Lee der Box erreicht hat (seitlicher Versatz egal)
+        return dot({ x: p.pos.x - geo().mouth.x, y: p.pos.y - geo().mouth.y }, up) < -(L / 2 + (prm.sternUpPast ?? 6));
+      },
+    },
+    stopPhase('Aufstoppen – das Heck zeigt in den Wind'),
+    turnPhase(() => hdg(up) + Math.PI, 'Bug genau nach Lee ausrichten', true),
+    {
+      note: 'Rückwärts gegen den Wind an der Dalbenreihe zurück – das Heck läuft stabil in den Wind',
+      timeout: 120,
+      tick: (p) => {
+        p.asternPower = true;
+        const a = lineAt(-40);
+        const b = lineAt(20);
+        p.followLine(a, b, -(prm.sternUpSpeed ?? 0.5));
+        const along = dot({ x: p.pos.x - geo().mouth.x, y: p.pos.y - geo().mouth.y }, up);
+        if (along > (prm.sternUpLead ?? 1)) {
+          p.asternPower = false;
+          return true;
+        }
+        return false;
+      },
+    },
+    stopPhase('Vor der Box aufstoppen'),
+    turnPhase(() => intoBox(geo()), 'Heck in die Box drehen: Ruder hart, kurze Gasstöße voraus – der Wind hilft', true),
+  ];
+}
+
 function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, lateFenders: Phase[] = []): Phase[] {
   const geo = () => boxGeo(sim, berth, o, prm);
   const sternIn = o === 'sternToPier';
@@ -793,6 +843,8 @@ function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams,
     }
     return [retryLoop(approachRun, tries, 'Fehlanfahrt – abbrechen und neu anlaufen'), ...lateFenders, ...linesPhases(berth, o)];
   }
+  const upS = sternIn && prm.sternUp ? upstreamDir(sim, geo()) : null;
+  if (upS) return [...sternUpPhases(sim, prm, geo, upS, intoBox), ...enterBox(geo, prm, true, intoBox), ...lateFenders, ...linesPhases(berth, o)];
   if (prm.lines) return sternInWithLines(sim, berth, o, prm, geo, intoBox, lateFenders);
   return [
     ...stageApproach(
