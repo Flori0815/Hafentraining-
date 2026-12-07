@@ -49,7 +49,7 @@ if (args.includes('--reindex')) {
 
 const rows: string[] = [];
 let solved = 0;
-const budget = Number(args[args.indexOf('--budget') + 1]) || (args.includes('--budget') ? 24 : 24);
+const budget = Number(args[args.indexOf('--budget') + 1]) || 60;
 const jobs = Number(args[args.indexOf('--jobs') + 1]) || Math.max(1, cpus().length);
 const tmp = mkdtempSync(join(tmpdir(), 'hafentraining-train-'));
 interface WorkerOut {

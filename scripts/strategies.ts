@@ -20,7 +20,7 @@ import { runRank } from '../src/solutions/myRuns';
 
 const args = process.argv.slice(2);
 const valueOf = (flag: string) => (args.includes(flag) ? args.indexOf(flag) + 1 : -1);
-const budget = Number(args[valueOf('--budget')]) || 12;
+const budget = Number(args[valueOf('--budget')]) || 30;
 const jobs = Number(args[valueOf('--jobs')]) || Math.max(1, cpus().length);
 const ids = args.filter((a, i) => !a.startsWith('--') && i !== valueOf('--budget') && i !== valueOf('--jobs'));
 const list = ids.length ? TASKS.filter((t) => ids.some((i) => t.id.includes(i))) : TASKS;
