@@ -105,6 +105,11 @@ export interface PlanParams {
   steepSpeed?: number;
   /** Länge des steilen Anlaufs [m] */
   steepLen?: number;
+  /** vor dem Wenden in der Gasse bis auf diese Fahrt aufstoppen [m/s] */
+  uturnSpeed?: number;
+  /** Box gegen Wind/Strom: Fahrt an der Box vorbei [m/s] und Lage des Wendepunkts quer in der Gasse (Anteil der Breite) */
+  upCruise?: number;
+  uturnSide?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -518,10 +523,13 @@ export function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Ve
 /** Strom längs der Gasse: Richtung stromauf (Einheitsvektor längs der Gasse) oder null bei wenig Strom. */
 function upstreamDir(sim: Simulation, g: BoxGeo): Vec2 | null {
   const env = sim.env.settings;
-  if ((env.currentSpeedKn ?? 0) < 0.2) return null;
+  // Versatz des Bootes längs der Gasse: Strom plus Abdrift durch den Wind (grob 3 % der Windgeschwindigkeit)
   const l = { x: g.d.y, y: -g.d.x };
-  const along = dot(compassDir(env.currentTowardDeg ?? 0), l);
-  if (Math.abs(along) < 0.3) return null;
+  const cur = (env.currentSpeedKn ?? 0) * 0.514 * dot(compassDir(env.currentTowardDeg ?? 0), l);
+  // Wind „aus“ windFromDeg weht in die Gegenrichtung
+  const wind = -(env.windSpeedKn ?? 0) * 0.514 * 0.03 * dot(compassDir(env.windFromDeg ?? 0), l);
+  const along = cur + wind;
+  if (Math.abs(along) < 0.08) return null;
   return { x: -l.x * Math.sign(along), y: -l.y * Math.sign(along) };
 }
 
@@ -536,7 +544,7 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
   // Wendepunkt: ein Stück stromab der Box, auf der gegenüberliegenden Gassenseite
   const turnAt = () => {
     const g = geo();
-    return add(add(g.mouth, g.d, -g.w * 0.65), up, -UTURN_PAST);
+    return add(add(g.mouth, g.d, -g.w * (prm.uturnSide ?? 0.65)), up, -UTURN_PAST);
   };
   // Kriechlinie: parallel zur Dalbenreihe, ein gutes Stück vor ihr
   const lineY = () => {
@@ -546,13 +554,20 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
     return add(add(g.mouth, g.d, -(L / 2 + prm.stage * 6 + 1)), up, cur * (prm.upLead ?? 8));
   };
   const uturn: Phase[] = [
-    travelPhase(turnAt, prm.cruise, 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
+    // langsam an der Box vorbei: mit Wind/Strom von achtern bremst das Boot kaum, die Wende würde zu weit
+    travelPhase(turnAt, Math.min(prm.cruise, prm.upCruise ?? 0.8), 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
     {
       note: 'In der Gasse mit Fahrt wenden: Ruder hart, kräftig Gas – auf der Stelle versetzte der Strom zu weit',
       timeout: 60,
       tick: (p) => {
         const err = wrapAngle(hdg(up) - p.psi);
         if (Math.abs(err) < 0.35) return true;
+        // vor dem Wind noch viel Fahrt: erst etwas aufstoppen, sonst wird der Bogen zu weit
+        if (!p.mem.slowed && p.u > (prm.uturnSpeed ?? 0.9)) {
+          p.set(-0.5, 0);
+          return false;
+        }
+        p.mem.slowed = 1;
         // zur Boxreihe hin eindrehen: auf der gegenüberliegenden Seite begonnen, dort ist Platz
         p.mem.dir ??= Math.sign(wrapAngle(hdg(geo().d) - p.psi)) || Math.sign(err) || 1;
         p.set(UTURN_LEVER, p.mem.dir);
@@ -656,6 +671,7 @@ function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Ve
           p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
         }
         const c = line();
+        p.aheadPower = true;
         p.followLine(add(c, up, -40), add(c, up, 20), prm.approach * 0.7);
         // Bug auf Höhe der Dalbe (plus Vorlauf)?
         const bow = add(p.pos, { x: Math.sin(p.psi), y: Math.cos(p.psi) }, L / 2);
@@ -680,7 +696,10 @@ function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Ve
           const side = Math.sign(dot({ x: pl.x - p.pos.x, y: pl.y - p.pos.y }, stb)) || 1;
           p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
         }
-        if (Math.abs(err) < 0.15) return true;
+        if (Math.abs(err) < 0.15) {
+          p.aheadPower = false;
+          return true;
+        }
         p.set(prm.pivotThr ?? 0.5, p.mem.dir);
         return false;
       },

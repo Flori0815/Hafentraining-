@@ -134,6 +134,8 @@ export class Pilot {
       if (u > v + 0.35) return -0.45;
       if (u > v + 0.06) return 0;
       const ff = v <= 1.08 ? IDLE_LEVER : 0.11 + (v - 1.08) * 0.33;
+      // gegen viel Wind (Kriechen gegen Wind/Strom): kräftiger nachregeln, bis Vollgas
+      if (this.aheadPower) return clamp(ff + 1.0 * Math.max(0, v - u), IDLE_LEVER, 1);
       return clamp(ff + 0.4 * Math.max(0, v - u), IDLE_LEVER, 0.8);
     }
     const s = -v;
@@ -146,6 +148,9 @@ export class Pilot {
 
   /** Heck voran gegen viel Wind: rückwärts kräftiger Gas geben – erst mit Fahrt wirkt das Ruder gegen den Radeffekt */
   asternPower = false;
+
+  /** voraus gegen viel Wind/Strom: kräftiger Gas geben (siehe speedLever) */
+  aheadPower = false;
 
   /** Anteil des Strom-Vorhalts (kurz vor den Dalben 0: gerade hinein, die Box ist kaum breiter als das Boot) */
   crabScale = 1;
