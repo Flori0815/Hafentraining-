@@ -40,6 +40,12 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wie:** Weit in Luv vor der Box aufstoppen, Bug zur Box. Ruder (und Bugstrahl) halten den Bug, kurze Schübe den Abstand zu den Dalben, der Wind versetzt das Boot seitlich vor die Box. Früh genug hinein – das Boot treibt weiter. Fällt der Bug trotz Hartruder ab: kräftiger Gasstoß, der Schraubenstrahl aufs Ruder dreht ihn zurück.  
 **Quelle:** eigene Fahrt (box-seitenwind)
 
+### In der Gasse wenden, gegen den Strom einfahren
+
+**Wann:** Strom längs der Gasse  
+**Wie:** Mit dem Strom an der Box vorbei, gleich dahinter mit Fahrt wenden (Ruder hart, kräftig Gas). Gegen den Strom dicht vor den Dalben langsam zurück – der Strom von vorn gibt Ruderwirkung bei wenig Fahrt über Grund. Etwas stromauf der Box aufstoppen, Bug zur Box und gegen den Strom vorhalten, zügig hinein.  
+**Quelle:** eigene Fahrt (box-stroemung), Skipper-Hinweis: „in der Gasse drehen und gegen die Strömung einfahren“
+
 ### Slipleine um die Dalbe zurück auf die Cockpit-Winsch *(noch nicht im Autopiloten)*
 
 **Wann:** Einhand, Seitenwind  
@@ -97,6 +103,12 @@ Aus Recherche und analysierten eigenen Fahrten. Quelle im Code: `src/autopilot/s
 **Wann:** ablandiger Wind, Einhand  
 **Wie:** Zuerst die Spring von der Mittelklampe zum Poller achteraus und belegen, dann mit wenig Gas voraus in sie eindampfen – das ganze Boot zieht sich parallel an den Steg und bleibt dort, während die übrigen Leinen in Ruhe kommen.  
 **Quelle:** YACHT (Mittelspring), eigene Fahrt (laengsseits-ablandig)
+
+### Ohne Aufstoppen mit Vorhalt in den Anlauf
+
+**Wann:** ablandiger Wind  
+**Wie:** Nicht vor der Lücke aufstoppen und auf der Stelle drehen – ein stehendes Boot treibt sofort vom Steg weg. Mit Fahrt parallel in den Anlauf, den Bug etwas zum Steg vorhalten (die Abdrift ausgleichen), erst neben dem Liegeplatz aufstoppen.  
+**Quelle:** Analyse der Autopilot-Fahrten laengsseits-ablandig (beim Aufstoppen und Drehen 10 m vom Steg weg versetzt)
 
 ## Ablegen aus der Box
 
