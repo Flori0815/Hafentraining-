@@ -91,6 +91,15 @@ export const STRATEGIES: Strategy[] = [
     minWind: 8,
   },
   {
+    id: 'box-gegen-strom',
+    name: 'In der Gasse wenden, gegen den Strom einfahren',
+    situation: 'box-bug',
+    when: 'Strom längs der Gasse',
+    how: 'Mit dem Strom an der Box vorbei, gleich dahinter mit Fahrt wenden (Ruder hart, kräftig Gas). Gegen den Strom dicht vor den Dalben langsam zurück – der Strom von vorn gibt Ruderwirkung bei wenig Fahrt über Grund. Etwas stromauf der Box aufstoppen, Bug zur Box und gegen den Strom vorhalten, zügig hinein.',
+    source: 'eigene Fahrt (box-stroemung), Skipper-Hinweis: „in der Gasse drehen und gegen die Strömung einfahren“',
+    params: { upstream: true, upLead: 14, glideSpeed: 0.6, currentCrab: 1 },
+  },
+  {
     id: 'box-slipleine-dalbe',
     name: 'Slipleine um die Dalbe zurück auf die Cockpit-Winsch',
     situation: 'box-bug',

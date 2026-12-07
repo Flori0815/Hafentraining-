@@ -29,7 +29,7 @@ export const TRACK = { kx: 0.3, kv: 1, soft: 0.8 };
  * - ki: lernender Anteil – gleicht bleibenden Versatz zur Bahn während der Fahrt aus
  * - thruster: Bugstrahlruder (falls vorhanden) hält den Kurs bei wenig Fahrt
  */
-export const WIND = { helm: 0, crab: 0, ki: 0, thruster: 0 };
+export const WIND = { helm: 0, crab: 0, ki: 0, thruster: 0, current: 0 };
 
 export class Pilot {
   readonly sim: Simulation;
@@ -266,6 +266,12 @@ export class Pilot {
       const w = this.sim.env.windAt(this.pos);
       const wl = w.x * t.y - w.y * t.x;
       crab = WIND.crab * Math.atan2(0.045 * wl, speed + 0.2);
+    }
+    // Vorhalt gegen den Strom quer zur Bahn (+ = Strom setzt nach rechts): Bug stromauf drehen
+    if (WIND.current) {
+      const c = this.sim.env.currentAt(this.pos);
+      const cl = c.x * t.y - c.y * t.x;
+      crab += clamp(WIND.current * Math.atan2(cl, speed + 0.3), -0.5, 0.5);
     }
     const travel = hdg(t) - clamp(Math.atan(corr) + crab, -maxCorr - Math.abs(crab), maxCorr + Math.abs(crab));
     const h = astern ? travel + Math.PI : travel;

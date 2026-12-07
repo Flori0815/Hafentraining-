@@ -74,6 +74,14 @@ export interface PlanParams {
   glideKick?: number;
   /** längsseits: ohne Aufstoppen und Drehen auf der Stelle in den Anlauf (der Wind versetzt ein stehendes Boot) */
   rolling?: boolean;
+  /** Box bei Strom in der Gasse: an der Box vorbei stromab, wenden und gegen den Strom eindrehen */
+  upstream?: boolean;
+  /** dabei so viele Sekunden Stromversatz stromauf der Box aufstoppen */
+  upLead?: number;
+  /** Vorhalt gegen den Strom beim Eindrehen (Anteil des Stromwinkels) */
+  upCrab?: number;
+  /** Bahnregler: Vorhalt gegen Strom quer zur Bahn (0 = aus) */
+  currentCrab?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -335,7 +343,7 @@ interface BoxGeo {
   final: { pos: Vec2; psi: number };
 }
 
-function boxGeo(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams): BoxGeo {
+export function boxGeo(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams): BoxGeo {
   const d = berth.pierDir;
   const c = centroid(berth.poly);
   const sPile = Math.min(...berth.poly.map((q) => dot(q, d)));
@@ -441,7 +449,7 @@ export function moorPlan(sim: Simulation, prm: PlanParams): Phase[] {
  * Viertelkreis (Radius R) auf die Achse der Box eindrehen. Rückgabe:
  * Anfang des Anlaufs und die Bahn bis kurz vor die Dalben.
  */
-function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; path: Vec2[]; e: Vec2 } {
+export function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; path: Vec2[]; e: Vec2 } {
   const L = sim.yacht.model.cfg.hull.loa;
   const beam = sim.yacht.model.cfg.hull.beam;
   const grid = gridFor(sim.harbor);
@@ -483,10 +491,84 @@ function arcIn(sim: Simulation, g: BoxGeo, prm: PlanParams): { leadIn: Vec2; pat
   return best ?? build(2, Math.max(4, Math.min(prm.radius, g.w - L / 2 - 2 - beam / 2 - 1.2)));
 }
 
+/** Strom längs der Gasse: Richtung stromauf (Einheitsvektor längs der Gasse) oder null bei wenig Strom. */
+function upstreamDir(sim: Simulation, g: BoxGeo): Vec2 | null {
+  const env = sim.env.settings;
+  if ((env.currentSpeedKn ?? 0) < 0.2) return null;
+  const l = { x: g.d.y, y: -g.d.x };
+  const along = dot(compassDir(env.currentTowardDeg ?? 0), l);
+  if (Math.abs(along) < 0.3) return null;
+  return { x: -l.x * Math.sign(along), y: -l.y * Math.sign(along) };
+}
+
+/**
+ * Box bei Strom in der Gasse (aus der eigenen Fahrt box-stroemung): mit dem
+ * Strom an der Box vorbei, in der Gasse mit Fahrt wenden, gegen den Strom
+ * dicht vor den Dalben langsam zurück – der Strom von vorn gibt Ruderwirkung
+ * bei wenig Fahrt über Grund –, vor der Box aufstoppen und eindrehen.
+ */
+function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Vec2, intoBox: (g: BoxGeo) => number): Phase[] {
+  const L = sim.yacht.model.cfg.hull.loa;
+  // Wendepunkt: ein Stück stromab der Box, auf der gegenüberliegenden Gassenseite
+  const turnAt = () => {
+    const g = geo();
+    return add(add(g.mouth, g.d, -g.w * 0.65), up, -UTURN_PAST);
+  };
+  // Kriechlinie: parallel zur Dalbenreihe, ein gutes Stück vor ihr
+  const lineY = () => {
+    const g = geo();
+    // stromauf vorhalten: beim Aufstoppen und Eindrehen versetzt der Strom noch ein Stück
+    const cur = (sim.env.settings.currentSpeedKn ?? 0) * 0.514;
+    return add(add(g.mouth, g.d, -(L / 2 + prm.stage * 6 + 1)), up, cur * (prm.upLead ?? 8));
+  };
+  return [
+    travelPhase(turnAt, prm.cruise, 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
+    {
+      note: 'In der Gasse mit Fahrt wenden: Ruder hart, kräftig Gas – auf der Stelle versetzte der Strom zu weit',
+      timeout: 60,
+      tick: (p) => {
+        const err = wrapAngle(hdg(up) - p.psi);
+        if (Math.abs(err) < 0.35) return true;
+        // zur Boxreihe hin eindrehen: auf der gegenüberliegenden Seite begonnen, dort ist Platz
+        p.mem.dir ??= Math.sign(wrapAngle(hdg(geo().d) - p.psi)) || Math.sign(err) || 1;
+        p.set(UTURN_LEVER, p.mem.dir);
+        return false;
+      },
+    },
+    {
+      note: 'Gegen den Strom dicht vor den Dalben langsam zurück zur Box',
+      timeout: 120,
+      tick: (p) => {
+        const c = lineY();
+        const left = p.followLine(add(c, up, -30), c, prm.approach * 0.8);
+        return left > -((p.u * p.u) / 0.5 + 0.5);
+      },
+    },
+    stopPhase('Vor der Box aufstoppen – gegen den Strom'),
+    turnPhase(
+      () => {
+        // Bug zur Box und etwas gegen den Strom vorhalten
+        const cur = (sim.env.settings.currentSpeedKn ?? 0) * 0.514;
+        const k = (prm.upCrab ?? 0.6) * (cur / ((prm.glideSpeed ?? GLIDE.speed) + 0.2));
+        return hdg(add(geo().d, up, k));
+      },
+      'Bug zur Box drehen und gegen den Strom vorhalten: Ruder hart, kurze Gasstöße voraus',
+      true,
+    ),
+    // gleich mit Fahrt und Vorhalt gegen den Strom hinein – ausgekuppelt treibt das Boot quer ab
+    ...(solo(sim) ? enterBox(geo, prm, true, intoBox) : [glideIn(sim, sim.targetBerth!, 'bowToPier', geo, false, prm)]),
+  ];
+}
+
 function moorBox(sim: Simulation, berth: Berth, o: Orientation, prm: PlanParams, lateFenders: Phase[] = []): Phase[] {
   const geo = () => boxGeo(sim, berth, o, prm);
   const sternIn = o === 'sternToPier';
   const intoBox = (g: BoxGeo) => (sternIn ? hdg(g.d) + Math.PI : hdg(g.d));
+  const up = !sternIn && prm.upstream ? upstreamDir(sim, geo()) : null;
+  if (up)
+    return solo(sim)
+      ? [...upstreamPhases(sim, prm, geo, up, intoBox), ...lateFenders, ...linesPhases(berth, o)]
+      : [...upstreamPhases(sim, prm, geo, up, intoBox), heaveBowPhase(), ...lateFenders, linesPhases(berth, o)[2]];
   if (!sternIn) {
     const tries = 3;
     const approachRun = (attempt: number): Phase[] => {
@@ -1300,6 +1382,9 @@ export function setArcClear(v: number) {
 }
 export const GLIDE = { speed: 0.4, neutralGap: 1.5, minSpeed: 0.2, brakeRest: 0.9, maxXte: 0.35, kick: 0 };
 const IDLE_LEVER_P = 0.11;
+/** Wenden in der Gasse mit Fahrt (Box gegen den Strom) */
+export const UTURN_LEVER = 0.7;
+export const UTURN_PAST = 4;
 
 /** Abstimmung der Leinensteuerung (Rückwärts mit Manöverleinen) */
 export const LINE_STEER = { kx: -0.4, kh: 0.8, ease: 1, thrust: 0.45, kick: 0.12 };
