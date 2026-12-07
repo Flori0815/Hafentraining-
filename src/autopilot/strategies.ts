@@ -100,6 +100,15 @@ export const STRATEGIES: Strategy[] = [
     params: { upstream: true, upLead: 14, glideSpeed: 0.6, currentCrab: 1 },
   },
   {
+    id: 'box-strom-dalbe',
+    name: 'Gegen den Strom um die Dalbe eindrehen',
+    situation: 'box-bug',
+    when: 'Strom längs der Gasse',
+    how: 'Mit dem Strom an der Box vorbei, in der Gasse wenden. Gegen den Strom dicht an der Dalbenreihe entlang, bis der Bug an der Dalbe stromab (bei Strom von Bb: der Stb-Dalbe der Box) ist. Dann hart zur Box gegen die Dalbe lenken – das Boot dreht um sie, der Strom drückt es dagegen. Ballfender an die Bugschulter zur Dalbe, dann gerade hinein.',
+    source: 'Skipper-Hinweis und eigene Fahrt (box-stroemung)',
+    params: { upstream: true, upPivot: true, pivotBallAt: -3, pivotBallX: 1.6 },
+  },
+  {
     id: 'box-slipleine-dalbe',
     name: 'Slipleine um die Dalbe zurück auf die Cockpit-Winsch',
     situation: 'box-bug',

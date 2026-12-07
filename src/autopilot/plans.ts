@@ -84,6 +84,15 @@ export interface PlanParams {
   currentCrab?: number;
   /** Box gegen den Strom: Ballfender an die Bugschulter stromab (Standard ja) */
   upBall?: boolean;
+  /** Box gegen den Strom um die Dalbe stromab eindrehen; Abstand der Bordwand zur Dalbenreihe, Vorlauf des Bugs, Hebel beim Drehen */
+  upPivot?: boolean;
+  pivotGap?: number;
+  pivotLead?: number;
+  pivotThr?: number;
+  /** Ballfender setzen, sobald der Bug so weit [m] über die Dalbenreihe ist (negativ: schon davor) */
+  pivotBallAt?: number;
+  /** Abstand des Ballfenders vom Bug [m] */
+  pivotBallX?: number;
 }
 
 /** Fahrt beim Ausfahren aus der Box, solange das Boot zwischen den Dalben ist [m/s] */
@@ -523,7 +532,7 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
     const cur = (sim.env.settings.currentSpeedKn ?? 0) * 0.514;
     return add(add(g.mouth, g.d, -(L / 2 + prm.stage * 6 + 1)), up, cur * (prm.upLead ?? 8));
   };
-  return [
+  const uturn: Phase[] = [
     travelPhase(turnAt, prm.cruise, 'Mit dem Strom an der Box vorbei – gleich dahinter in der Gasse wenden', 0.6),
     {
       note: 'In der Gasse mit Fahrt wenden: Ruder hart, kräftig Gas – auf der Stelle versetzte der Strom zu weit',
@@ -537,6 +546,10 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
         return false;
       },
     },
+  ];
+  if (prm.upPivot) return [...uturn, ...pivotPhases(sim, prm, geo, up, intoBox)];
+  return [
+    ...uturn,
     retryLoop(
       (attempt) => [
         ...(attempt
@@ -593,6 +606,73 @@ function upstreamPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up:
       3,
       'Zu weit seitlich an den Dalben – zurück und neu ansetzen',
     ),
+  ];
+}
+
+/**
+ * Box gegen den Strom um die Dalbe stromab eindrehen (Skipper-Hinweis zu
+ * box-stroemung): gegen den Strom dicht an der Dalbenreihe entlang, bis der
+ * Bug an der Dalbe stromab ist, dann hart zur Box – das Boot dreht um die
+ * Dalbe, der Strom drückt es dagegen. Sobald der Bug an der Dalbe vorbei ist,
+ * Ballfender an die Bugschulter dort. Dann gerade hinein.
+ */
+function pivotPhases(sim: Simulation, prm: PlanParams, geo: () => BoxGeo, up: Vec2, intoBox: (g: BoxGeo) => number): Phase[] {
+  const berth = sim.targetBerth!;
+  const L = sim.yacht.model.cfg.hull.loa;
+  const B = sim.yacht.model.cfg.hull.beam;
+  const lat0 = () => ({ x: geo().d.y, y: -geo().d.x });
+  const half = () => {
+    const l = lat0();
+    const v = berth.poly.map((q) => dot(q, l));
+    return (Math.max(...v) - Math.min(...v)) / 2;
+  };
+  // Dalbe stromab an der Boxöffnung
+  const pile = () => add(geo().mouth, up, -half());
+  // Kriechlinie: Bordwand zur Box gut einen Meter vor der Dalbenreihe
+  const line = () => add(pile(), geo().d, -(B / 2 + (prm.pivotGap ?? 1.2)));
+  return [
+    {
+      note: 'Gegen den Strom dicht an der Dalbenreihe entlang bis zur Dalbe stromab',
+      timeout: 150,
+      tick: (p) => {
+        // Ballfender früh an die Bugschulter zur Box (braucht ein paar Sekunden, bis er sitzt)
+        if ((prm.pivotBallAt ?? 0.3) <= -3 && !p.mem.ball && !p.sim.crew.busy) {
+          p.mem.ball = 1;
+          const stb = { x: Math.cos(p.psi), y: -Math.sin(p.psi) };
+          const side = Math.sign(dot(geo().d, stb)) || 1;
+          p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
+        }
+        const c = line();
+        p.followLine(add(c, up, -40), add(c, up, 20), prm.approach * 0.7);
+        // Bug auf Höhe der Dalbe (plus Vorlauf)?
+        const bow = add(p.pos, { x: Math.sin(p.psi), y: Math.cos(p.psi) }, L / 2);
+        return dot({ x: bow.x - pile().x, y: bow.y - pile().y }, up) > (prm.pivotLead ?? 0.5);
+      },
+    },
+    {
+      note: 'Hart zur Box gegen die Dalbe lenken – das Boot dreht um sie, der Strom drückt es dagegen; Bug vorbei: Ballfender dorthin',
+      timeout: 60,
+      tick: (p) => {
+        const g = geo();
+        const h = intoBox(g);
+        const err = wrapAngle(h - p.psi);
+        p.mem.dir ??= Math.sign(err) || 1;
+        const bow = add(p.pos, { x: Math.sin(p.psi), y: Math.cos(p.psi) }, L / 2);
+        const past = dot({ x: bow.x - g.mouth.x, y: bow.y - g.mouth.y }, g.d) > (prm.pivotBallAt ?? 0.3);
+        if (past && !p.mem.ball && (prm.pivotBallAt ?? 0.3) > -3) {
+          p.mem.ball = 1;
+          // auf die Seite, auf der die Dalbe liegt
+          const stb = { x: Math.cos(p.psi), y: -Math.sin(p.psi) };
+          const pl = pile();
+          const side = Math.sign(dot({ x: pl.x - p.pos.x, y: pl.y - p.pos.y }, stb)) || 1;
+          p.act({ k: 'ball', x: L / 2 - (prm.pivotBallX ?? 2.2), y: side * B * 0.42 });
+        }
+        if (Math.abs(err) < 0.15) return true;
+        p.set(prm.pivotThr ?? 0.5, p.mem.dir);
+        return false;
+      },
+    },
+    glideIn(sim, berth, 'bowToPier', geo, false, prm),
   ];
 }
 
@@ -1087,9 +1167,11 @@ function glideIn(_sim: Simulation, berth: Berth, o: Orientation, geo: () => BoxG
         // ausgleiten; nur bei zu wenig Fahrt Standgas
         const helm = p.y.controls.helm;
         const keep = p.u < GLIDE.minSpeed && rest > 1;
+        // kaum noch Fahrt, obwohl noch Weg ist (Fender reibt an der Dalbe): etwas mehr Gas
+        const push = p.u < 0.12 && rest > 1.5;
         // Notbremse: zu schnell kurz vor der Endlage – kurz rückwärts einkuppeln
         const brake = rest < (p.u * p.u) / 0.3 + 0.2 && p.u > 0.25;
-        p.set(brake ? -0.3 : keep ? IDLE_LEVER_P : 0, helm);
+        p.set(brake ? -0.3 : push ? 0.35 : keep ? IDLE_LEVER_P : 0, helm);
       }
       // Ruder hart und der Bug fällt trotzdem ab (Seitenwind): kräftiger Gasstoß voraus – der Schraubenstrahl
       // aufs Ruder dreht den Bug zurück, bevor viel Fahrt entsteht (so aus der eigenen Fahrt box-seitenwind)
