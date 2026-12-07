@@ -2,3 +2,7 @@ node_modules
 dist
 *.log
 .DS_Store
+tools/hafen-editor/.kacheln/
+# Hafen-Editor: Satellitenbilder und Kontrollbilder nicht ins öffentliche Repo (Bildrechte Esri/Maxar) – mit satellit.py / bild.py neu erzeugen
+tools/hafen-editor/satellit/*.jpg
+tools/hafen-editor/bilder/

@@ -1,0 +1,26 @@
+{
+ "id": "schilksee-z17",
+ "zoom": 17,
+ "tile0": [
+  69237,
+  41812
+ ],
+ "tiles": [
+  5,
+  7
+ ],
+ "size": [
+  1280,
+  1792
+ ],
+ "center": {
+  "lat": 54.4325,
+  "lon": 10.1725
+ },
+ "centerPx": [
+  689.720888890326,
+  897.8680655304343
+ ],
+ "metersPerPixel": 0.6946951365137193,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

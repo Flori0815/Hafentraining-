@@ -1,0 +1,26 @@
+{
+ "id": "schilksee-uebersicht",
+ "zoom": 16,
+ "tile0": [
+  34617,
+  20908
+ ],
+ "tiles": [
+  5,
+  5
+ ],
+ "size": [
+  1280,
+  1280
+ ],
+ "center": {
+  "lat": 54.4245,
+  "lon": 10.1695
+ },
+ "centerPx": [
+  589.0503111109138,
+  577.8403439503163
+ ],
+ "metersPerPixel": 1.3896615544886557,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}
