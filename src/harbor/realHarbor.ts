@@ -185,7 +185,7 @@ export function buildFromEditor(src: EditorHarbor, opts: RealHarborOptions): Har
   }
   boats.forEach((bt, k) => solids.push({ id: `boat-${k}`, kind: 'boat', poly: boatOutline(bt) }));
 
-  // Hafenbereich: alle Wasserflächen-Elemente und der Start, mit etwas Rand
+  // Hafenbereich: Land, Stege, Dalben und Start, mit Rand für das Revier vor der Einfahrt
   const pts: Vec2[] = [opts.start.pos];
   for (const s of solids) if (s.kind !== 'boat') pts.push(...s.poly);
   for (const p of piles) pts.push(p.pos);
@@ -195,7 +195,7 @@ export function buildFromEditor(src: EditorHarbor, opts: RealHarborOptions): Har
     id: src.id,
     name: src.name,
     description: opts.description,
-    bounds: { minX: Math.min(...xs) - 10, minY: Math.min(...ys) - 10, maxX: Math.max(...xs) + 10, maxY: Math.max(...ys) + 10 },
+    bounds: { minX: Math.min(...xs) - 25, minY: Math.min(...ys) - 25, maxX: Math.max(...xs) + 25, maxY: Math.max(...ys) + 25 },
     solids,
     piles,
     anchors,
