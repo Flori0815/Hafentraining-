@@ -1,0 +1,26 @@
+{
+ "id": "maasholm-z19",
+ "zoom": 19,
+ "tile0": [
+  276693,
+  166633
+ ],
+ "tiles": [
+  9,
+  9
+ ],
+ "size": [
+  2304,
+  2304
+ ],
+ "center": {
+  "lat": 54.681281,
+  "lon": 9.993235
+ },
+ "centerPx": [
+  1204.047416895628,
+  1083.9820498526096
+ ],
+ "metersPerPixel": 0.17261757148273363,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

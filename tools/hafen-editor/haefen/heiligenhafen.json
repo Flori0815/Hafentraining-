@@ -1,0 +1,1017 @@
+{
+ "id": "heiligenhafen",
+ "name": "Heiligenhafen, Yachthafen",
+ "origin": {
+  "lat": 54.3768456,
+  "lon": 10.9832382
+ },
+ "satellite": {
+  "id": "heiligenhafen-z17",
+  "originPx": [
+   480,
+   850
+  ],
+  "crop": [
+   170,
+   380,
+   920,
+   1280
+  ]
+ },
+ "notes": "Abgezeichnet aus Esri World Imagery (Zoom 17, 0.70 m/px). Dalben und Boxenbreiten geschätzt.",
+ "elements": [
+  {
+   "type": "land",
+   "label": "Land, Promenade, Stadt",
+   "poly": [
+    [
+     -215.65,
+     382.6
+    ],
+    [
+     222.61,
+     382.6
+    ],
+    [
+     215.65,
+     361.74
+    ],
+    [
+     -34.78,
+     302.61
+    ],
+    [
+     -104.35,
+     257.39
+    ],
+    [
+     -170.43,
+     180.87
+    ],
+    [
+     -191.3,
+     104.35
+    ],
+    [
+     -205.22,
+     -34.78
+    ],
+    [
+     -194.78,
+     -146.09
+    ],
+    [
+     -125.22,
+     -180.87
+    ],
+    [
+     83.48,
+     -253.91
+    ],
+    [
+     153.04,
+     -288.69
+    ],
+    [
+     153.04,
+     -306.08
+    ],
+    [
+     -215.65,
+     -306.08
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai / Ufer",
+   "line": [
+    [
+     -34.78,
+     302.61
+    ],
+    [
+     -104.35,
+     257.39
+    ],
+    [
+     -170.43,
+     180.87
+    ],
+    [
+     -191.3,
+     104.35
+    ],
+    [
+     -205.22,
+     -34.78
+    ],
+    [
+     -194.78,
+     -146.09
+    ],
+    [
+     -125.22,
+     -180.87
+    ],
+    [
+     83.48,
+     -253.91
+    ],
+    [
+     153.04,
+     -288.69
+    ]
+   ]
+  },
+  {
+   "type": "land",
+   "label": "Graswarder",
+   "poly": [
+    [
+     222.61,
+     361.74
+    ],
+    [
+     271.3,
+     361.74
+    ],
+    [
+     278.26,
+     243.48
+    ],
+    [
+     271.3,
+     104.35
+    ],
+    [
+     292.17,
+     0.0
+    ],
+    [
+     306.08,
+     -90.43
+    ],
+    [
+     292.17,
+     -104.35
+    ],
+    [
+     271.3,
+     -76.52
+    ],
+    [
+     243.48,
+     -55.65
+    ],
+    [
+     222.61,
+     -31.3
+    ],
+    [
+     177.39,
+     -20.87
+    ],
+    [
+     180.87,
+     0.0
+    ],
+    [
+     233.04,
+     6.96
+    ],
+    [
+     240.0,
+     48.7
+    ],
+    [
+     246.95,
+     125.22
+    ],
+    [
+     257.39,
+     215.65
+    ],
+    [
+     243.48,
+     229.56
+    ]
+   ]
+  },
+  {
+   "type": "strand",
+   "label": "Strand Graswarder",
+   "poly": [
+    [
+     243.48,
+     -13.91
+    ],
+    [
+     278.26,
+     -17.39
+    ],
+    [
+     292.17,
+     -104.35
+    ],
+    [
+     271.3,
+     -76.52
+    ],
+    [
+     243.48,
+     -55.65
+    ]
+   ]
+  },
+  {
+   "type": "mole",
+   "label": "Mole Graswarder",
+   "poly": [
+    [
+     272.69,
+     -93.91
+    ],
+    [
+     281.74,
+     -97.39
+    ],
+    [
+     230.95,
+     -191.3
+    ],
+    [
+     221.21,
+     -186.43
+    ]
+   ]
+  },
+  {
+   "type": "steg",
+   "label": "Ostmole Yachthafen",
+   "line": [
+    [
+     153.04,
+     -288.69
+    ],
+    [
+     161.39,
+     -274.78
+    ],
+    [
+     198.26,
+     -233.04
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "type": "steg",
+   "label": "Steg Nord 1",
+   "line": [
+    [
+     -86.96,
+     260.87
+    ],
+    [
+     22.26,
+     96.0
+    ],
+    [
+     17.39,
+     38.26
+    ]
+   ],
+   "width": 2.5
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 1 West",
+   "pier": [
+    [
+     -76.52,
+     244.87
+    ],
+    [
+     20.87,
+     98.78
+    ]
+   ],
+   "side": 1,
+   "count": 41,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 1 Ost",
+   "pier": [
+    [
+     -76.52,
+     244.87
+    ],
+    [
+     20.87,
+     98.78
+    ]
+   ],
+   "side": -1,
+   "count": 41,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Nord 2",
+   "line": [
+    [
+     -125.22,
+     226.08
+    ],
+    [
+     -55.65,
+     114.78
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 2 rechts",
+   "pier": [
+    [
+     -122.27,
+     221.37
+    ],
+    [
+     -55.65,
+     114.78
+    ]
+   ],
+   "side": 1,
+   "count": 29,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 2 links",
+   "pier": [
+    [
+     -122.27,
+     221.37
+    ],
+    [
+     -55.65,
+     114.78
+    ]
+   ],
+   "side": -1,
+   "count": 29,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Nord 3",
+   "line": [
+    [
+     -160.0,
+     184.35
+    ],
+    [
+     -125.22,
+     135.65
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 3 rechts",
+   "pier": [
+    [
+     -156.76,
+     179.82
+    ],
+    [
+     -125.22,
+     135.65
+    ]
+   ],
+   "side": 1,
+   "count": 12,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Nord 3 links",
+   "pier": [
+    [
+     -156.76,
+     179.82
+    ],
+    [
+     -125.22,
+     135.65
+    ]
+   ],
+   "side": -1,
+   "count": 12,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg West 1",
+   "line": [
+    [
+     -191.3,
+     98.78
+    ],
+    [
+     -24.35,
+     75.13
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 1 rechts",
+   "pier": [
+    [
+     -185.79,
+     98.0
+    ],
+    [
+     -24.35,
+     75.13
+    ]
+   ],
+   "side": 1,
+   "count": 38,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 1 links",
+   "pier": [
+    [
+     -185.79,
+     98.0
+    ],
+    [
+     -24.35,
+     75.13
+    ]
+   ],
+   "side": -1,
+   "count": 38,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg West 2",
+   "line": [
+    [
+     -198.26,
+     54.26
+    ],
+    [
+     -41.74,
+     29.22
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 2 rechts",
+   "pier": [
+    [
+     -192.76,
+     53.38
+    ],
+    [
+     -41.74,
+     29.22
+    ]
+   ],
+   "side": 1,
+   "count": 36,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 2 links",
+   "pier": [
+    [
+     -192.76,
+     53.38
+    ],
+    [
+     -41.74,
+     29.22
+    ]
+   ],
+   "side": -1,
+   "count": 36,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg West 3",
+   "line": [
+    [
+     -201.74,
+     12.52
+    ],
+    [
+     -70.96,
+     -6.96
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 3 rechts",
+   "pier": [
+    [
+     -196.23,
+     11.7
+    ],
+    [
+     -70.96,
+     -6.96
+    ]
+   ],
+   "side": 1,
+   "count": 30,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 3 links",
+   "pier": [
+    [
+     -196.23,
+     11.7
+    ],
+    [
+     -70.96,
+     -6.96
+    ]
+   ],
+   "side": -1,
+   "count": 30,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg West 4",
+   "line": [
+    [
+     -205.22,
+     -31.3
+    ],
+    [
+     -107.82,
+     -45.22
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 4 rechts",
+   "pier": [
+    [
+     -199.71,
+     -32.09
+    ],
+    [
+     -107.82,
+     -45.22
+    ]
+   ],
+   "side": 1,
+   "count": 22,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West 4 links",
+   "pier": [
+    [
+     -199.71,
+     -32.09
+    ],
+    [
+     -107.82,
+     -45.22
+    ]
+   ],
+   "side": -1,
+   "count": 22,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Süd 1",
+   "line": [
+    [
+     -163.48,
+     -146.09
+    ],
+    [
+     -1.39,
+     8.35
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 1 rechts",
+   "pier": [
+    [
+     -159.45,
+     -142.25
+    ],
+    [
+     -1.39,
+     8.35
+    ]
+   ],
+   "side": 1,
+   "count": 51,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 1 links",
+   "pier": [
+    [
+     -159.45,
+     -142.25
+    ],
+    [
+     -1.39,
+     8.35
+    ]
+   ],
+   "side": -1,
+   "count": 51,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Süd 2",
+   "line": [
+    [
+     -125.22,
+     -166.95
+    ],
+    [
+     10.43,
+     -41.74
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 2 rechts",
+   "pier": [
+    [
+     -121.13,
+     -163.18
+    ],
+    [
+     10.43,
+     -41.74
+    ]
+   ],
+   "side": 1,
+   "count": 42,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 2 links",
+   "pier": [
+    [
+     -121.13,
+     -163.18
+    ],
+    [
+     10.43,
+     -41.74
+    ]
+   ],
+   "side": -1,
+   "count": 42,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Süd 3",
+   "line": [
+    [
+     -76.52,
+     -180.87
+    ],
+    [
+     29.22,
+     -80.0
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 3 rechts",
+   "pier": [
+    [
+     -72.49,
+     -177.03
+    ],
+    [
+     29.22,
+     -80.0
+    ]
+   ],
+   "side": 1,
+   "count": 33,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 3 links",
+   "pier": [
+    [
+     -72.49,
+     -177.03
+    ],
+    [
+     29.22,
+     -80.0
+    ]
+   ],
+   "side": -1,
+   "count": 33,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Süd 4",
+   "line": [
+    [
+     -41.74,
+     -201.74
+    ],
+    [
+     47.3,
+     -118.26
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 4 rechts",
+   "pier": [
+    [
+     -37.68,
+     -197.93
+    ],
+    [
+     47.3,
+     -118.26
+    ]
+   ],
+   "side": 1,
+   "count": 27,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Süd 4 links",
+   "pier": [
+    [
+     -37.68,
+     -197.93
+    ],
+    [
+     47.3,
+     -118.26
+    ]
+   ],
+   "side": -1,
+   "count": 27,
+   "length": 10,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Südhafen 1",
+   "line": [
+    [
+     13.91,
+     -219.13
+    ],
+    [
+     91.83,
+     -149.56
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 1 rechts",
+   "pier": [
+    [
+     17.03,
+     -216.35
+    ],
+    [
+     91.83,
+     -149.56
+    ]
+   ],
+   "side": 1,
+   "count": 23,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 1 links",
+   "pier": [
+    [
+     17.03,
+     -216.35
+    ],
+    [
+     91.83,
+     -149.56
+    ]
+   ],
+   "side": -1,
+   "count": 23,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Südhafen 2",
+   "line": [
+    [
+     66.09,
+     -240.0
+    ],
+    [
+     125.22,
+     -173.91
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 2 rechts",
+   "pier": [
+    [
+     68.87,
+     -236.89
+    ],
+    [
+     125.22,
+     -173.91
+    ]
+   ],
+   "side": 1,
+   "count": 20,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 2 links",
+   "pier": [
+    [
+     68.87,
+     -236.89
+    ],
+    [
+     125.22,
+     -173.91
+    ]
+   ],
+   "side": -1,
+   "count": 20,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "steg",
+   "label": "Steg Südhafen 3",
+   "line": [
+    [
+     111.3,
+     -260.87
+    ],
+    [
+     161.39,
+     -198.26
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 3 rechts",
+   "pier": [
+    [
+     113.91,
+     -257.61
+    ],
+    [
+     161.39,
+     -198.26
+    ]
+   ],
+   "side": 1,
+   "count": 18,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Südhafen 3 links",
+   "pier": [
+    [
+     113.91,
+     -257.61
+    ],
+    [
+     161.39,
+     -198.26
+    ]
+   ],
+   "side": -1,
+   "count": 18,
+   "length": 9,
+   "width": 4.2
+  },
+  {
+   "type": "fahrwasser",
+   "label": "Einfahrt Südost",
+   "poly": [
+    [
+     226.08,
+     -194.78
+    ],
+    [
+     212.17,
+     -222.61
+    ],
+    [
+     153.04,
+     -170.43
+    ],
+    [
+     80.0,
+     -114.78
+    ],
+    [
+     97.39,
+     -97.39
+    ],
+    [
+     166.95,
+     -149.56
+    ]
+   ]
+  }
+ ]
+}

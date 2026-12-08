@@ -1,0 +1,559 @@
+{
+ "id": "lemkenhafen",
+ "name": "Lemkenhafen (Fehmarn)",
+ "origin": {
+  "lat": 54.4449285,
+  "lon": 11.0877264
+ },
+ "satellite": {
+  "id": "lemkenhafen-z19-dop",
+  "originPx": [
+   940,
+   1000
+  ],
+  "crop": [
+   300,
+   250,
+   1400,
+   1120
+  ]
+ },
+ "notes": "Kanten aus DOP20 (© GeoBasis-DE/LVermGeo SH, CC BY 4.0) gemessen; Dalbenreihen aus Esri-Winterbild (Zoom 19) erkannt und affin ins DOP übertragen. Im Ostbecken liegen die Boote an der Ostmole mit langen Leinen zur Dalbenreihe.",
+ "elements": [
+  {
+   "type": "land",
+   "label": "Land, Ort, Westbecken und Mittelmole",
+   "poly": [
+    [
+     -125.01,
+     90.28
+    ],
+    [
+     -111.12,
+     98.96
+    ],
+    [
+     -79.87,
+     100.7
+    ],
+    [
+     -41.67,
+     109.38
+    ],
+    [
+     -10.42,
+     125.01
+    ],
+    [
+     -10.42,
+     130.21
+    ],
+    [
+     36.81,
+     130.21
+    ],
+    [
+     36.81,
+     125.53
+    ],
+    [
+     -10.42,
+     87.68
+    ],
+    [
+     -8.68,
+     79.87
+    ],
+    [
+     6.08,
+     27.78
+    ],
+    [
+     9.55,
+     18.23
+    ],
+    [
+     10.42,
+     13.02
+    ],
+    [
+     -1.74,
+     3.65
+    ],
+    [
+     -9.55,
+     3.65
+    ],
+    [
+     -10.42,
+     9.72
+    ],
+    [
+     -2.6,
+     18.23
+    ],
+    [
+     -20.31,
+     79.0
+    ],
+    [
+     -95.84,
+     78.65
+    ],
+    [
+     -80.73,
+     6.94
+    ],
+    [
+     -80.39,
+     6.6
+    ],
+    [
+     -27.78,
+     3.82
+    ],
+    [
+     -22.57,
+     2.6
+    ],
+    [
+     -22.57,
+     -5.21
+    ],
+    [
+     -26.04,
+     -10.42
+    ],
+    [
+     -39.93,
+     -12.15
+    ],
+    [
+     -64.24,
+     -11.29
+    ],
+    [
+     -79.87,
+     -8.68
+    ],
+    [
+     -88.55,
+     -1.74
+    ],
+    [
+     -97.23,
+     6.94
+    ],
+    [
+     -105.04,
+     19.1
+    ],
+    [
+     -111.12,
+     32.99
+    ],
+    [
+     -115.46,
+     46.88
+    ],
+    [
+     -118.93,
+     62.5
+    ],
+    [
+     -121.53,
+     74.66
+    ]
+   ]
+  },
+  {
+   "type": "land",
+   "label": "Land Ost und Ostmole",
+   "poly": [
+    [
+     36.81,
+     130.21
+    ],
+    [
+     79.87,
+     130.21
+    ],
+    [
+     79.87,
+     53.82
+    ],
+    [
+     70.32,
+     53.82
+    ],
+    [
+     64.24,
+     41.67
+    ],
+    [
+     57.29,
+     20.83
+    ],
+    [
+     52.09,
+     0.0
+    ],
+    [
+     52.09,
+     -3.82
+    ],
+    [
+     21.7,
+     -3.47
+    ],
+    [
+     20.83,
+     0.0
+    ],
+    [
+     21.18,
+     2.6
+    ],
+    [
+     44.62,
+     2.6
+    ],
+    [
+     44.62,
+     3.99
+    ],
+    [
+     50.35,
+     27.78
+    ],
+    [
+     65.11,
+     85.07
+    ],
+    [
+     52.09,
+     87.68
+    ],
+    [
+     59.9,
+     113.72
+    ],
+    [
+     36.81,
+     125.53
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai Nord Westbecken",
+   "line": [
+    [
+     -95.84,
+     78.65
+    ],
+    [
+     -20.31,
+     79.0
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai West und Süd",
+   "line": [
+    [
+     -95.84,
+     78.65
+    ],
+    [
+     -80.73,
+     6.94
+    ],
+    [
+     -80.39,
+     6.6
+    ],
+    [
+     -27.78,
+     3.82
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Mittelmole West",
+   "line": [
+    [
+     -20.31,
+     79.0
+    ],
+    [
+     -2.6,
+     18.23
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Mittelmole Ost",
+   "line": [
+    [
+     -8.68,
+     79.87
+    ],
+    [
+     6.08,
+     27.78
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai Nord Ostbecken",
+   "line": [
+    [
+     -10.42,
+     87.68
+    ],
+    [
+     36.81,
+     125.53
+    ],
+    [
+     59.9,
+     113.72
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Ostmole innen",
+   "line": [
+    [
+     65.11,
+     85.07
+    ],
+    [
+     50.35,
+     27.78
+    ],
+    [
+     44.62,
+     3.99
+    ]
+   ]
+  },
+  {
+   "type": "steg",
+   "label": "Steg Westbecken",
+   "line": [
+    [
+     -59.73,
+     78.65
+    ],
+    [
+     -44.1,
+     24.83
+    ]
+   ],
+   "width": 2.2
+  },
+  {
+   "type": "boxen",
+   "label": "Kai West",
+   "pier": [
+    [
+     -91.88,
+     59.84
+    ],
+    [
+     -82.62,
+     15.92
+    ]
+   ],
+   "side": -1,
+   "count": 15,
+   "length": 11.7,
+   "width": 2.99,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg West",
+   "pier": [
+    [
+     -59.54,
+     78.02
+    ],
+    [
+     -45.32,
+     29.02
+    ]
+   ],
+   "side": 1,
+   "count": 15,
+   "length": 13.9,
+   "width": 3.4,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg Ost",
+   "pier": [
+    [
+     -58.17,
+     73.28
+    ],
+    [
+     -44.79,
+     27.22
+    ]
+   ],
+   "side": -1,
+   "count": 14,
+   "length": 13.2,
+   "width": 3.43,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Mittelmole West",
+   "pier": [
+    [
+     -20.21,
+     78.63
+    ],
+    [
+     -4.65,
+     25.24
+    ]
+   ],
+   "side": 1,
+   "count": 15,
+   "length": 12.1,
+   "width": 3.71,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Kai Süd",
+   "pier": [
+    [
+     -65.13,
+     5.79
+    ],
+    [
+     -27.22,
+     3.79
+    ]
+   ],
+   "side": -1,
+   "count": 13,
+   "length": 10.0,
+   "width": 2.92,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Mittelmole Ost",
+   "pier": [
+    [
+     -6.53,
+     72.28
+    ],
+    [
+     4.59,
+     33.03
+    ]
+   ],
+   "side": -1,
+   "count": 10,
+   "length": 12.4,
+   "width": 4.08,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Ostmole",
+   "pier": [
+    [
+     63.66,
+     79.36
+    ],
+    [
+     45.02,
+     5.58
+    ]
+   ],
+   "side": 1,
+   "count": 18,
+   "length": 17.3,
+   "width": 4.23,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Kai Nordwest",
+   "pier": [
+    [
+     1.27,
+     97.05
+    ],
+    [
+     29.9,
+     119.99
+    ]
+   ],
+   "side": 1,
+   "count": 12,
+   "length": 15.0,
+   "width": 3.06,
+   "geschaetzt": false
+  },
+  {
+   "type": "fahrwasser",
+   "label": "Einfahrt Westbecken",
+   "poly": [
+    [
+     -22.22,
+     2.6
+    ],
+    [
+     -10.42,
+     8.68
+    ],
+    [
+     -9.55,
+     -12.15
+    ],
+    [
+     -22.22,
+     -12.15
+    ]
+   ]
+  },
+  {
+   "type": "fahrwasser",
+   "label": "Einfahrt Ostbecken",
+   "poly": [
+    [
+     10.42,
+     13.02
+    ],
+    [
+     21.18,
+     2.6
+    ],
+    [
+     20.83,
+     -12.15
+    ],
+    [
+     8.68,
+     -12.15
+    ]
+   ]
+  }
+ ]
+}

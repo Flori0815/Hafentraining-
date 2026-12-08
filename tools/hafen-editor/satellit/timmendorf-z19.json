@@ -1,0 +1,26 @@
+{
+ "id": "timmendorf-z19",
+ "zoom": 19,
+ "tile0": [
+  278706,
+  168356
+ ],
+ "tiles": [
+  7,
+  5
+ ],
+ "size": [
+  1792,
+  1280
+ ],
+ "center": {
+  "lat": 53.99206,
+  "lon": 11.374739
+ },
+ "centerPx": [
+  938.069924980402,
+  747.9093600213528
+ ],
+ "metersPerPixel": 0.1755356527220117,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

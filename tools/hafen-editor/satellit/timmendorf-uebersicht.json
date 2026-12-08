@@ -1,0 +1,26 @@
+{
+ "id": "timmendorf-uebersicht",
+ "zoom": 16,
+ "tile0": [
+  34836,
+  21042
+ ],
+ "tiles": [
+  5,
+  5
+ ],
+ "size": [
+  1280,
+  1280
+ ],
+ "center": {
+  "lat": 53.9925,
+  "lon": 11.3755
+ },
+ "centerPx": [
+  728.7239111103117,
+  698.6091213384643
+ ],
+ "metersPerPixel": 1.4042703829691794,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

@@ -24,6 +24,10 @@ const EXIT_BOXENGASSE = zoneRect(-42, -35, -25, -16);
 const EXIT_LAENGSSEITS = zoneRect(-42, -22, -25, -6);
 const EXIT_ENGE = zoneRect(-37, -26, -24, -14);
 const EXIT_SEITEN = zoneRect(-42, -20, -28, -2);
+/** Lemkenhafen: freies Wasser vor der Einfahrt zum Ostbecken (Ursprung zwischen den Einfahrten) */
+const EXIT_LEMKEN_OST = zoneRect(7, -24, 24, -13);
+/** Lemkenhafen: Start vor der Einfahrt zum Ostbecken, Kurs Nord */
+const START_LEMKEN_OST = { pos: { x: 15.5, y: -26 }, headingDeg: 0, speedKn: 1.5 };
 
 export const TASKS: TaskDef[] = [
   // ------------------------------------------------------------ 1 Einsteiger
@@ -703,6 +707,55 @@ export const TASKS: TaskDef[] = [
     briefing:
       'Allein in der engen Gasse, Böen von achtern. Heckleinen auf Slip ins Cockpit legen, Bugleinen los, zurück ans Ruder. Rückwärts raus, die Slip-Leinen erst einholen, wenn das Boot sauber in der Gasse liegt – dann rückwärts bis ins Hauptfahrwasser.',
     tags: ['Box', 'Seitengasse', 'Einhand', 'Ablegen'],
+  },
+  // ------------------------------------------------------- echter Hafen: Lemkenhafen
+  {
+    id: 'lemken-ostbecken',
+    title: 'Lemkenhafen: durch die enge Einfahrt in die Box',
+    difficulty: 2,
+    harbor: 'lemkenhafen',
+    goal: { kind: 'moor', berth: 'box-mittelmole-ost-4', orientation: 'bowToPier' },
+    start: START_LEMKEN_OST,
+    env: { windSpeedKn: 6, windFromDeg: 250, gustiness: 0.15, windShiftDeg: 6 },
+    briefing:
+      'Echter Hafen auf Fehmarn. Die Einfahrt zum Ostbecken ist nur etwa 15 m breit: mittig und langsam hindurch, dann Kurs auf die Mittelmole. Die Box liegt an der Westseite des Beckens, Bug zur Mole, Heckleinen über die Dalben.',
+    tags: ['Box', 'Echter Hafen', 'Einfahrt'],
+  },
+  {
+    id: 'lemken-seitenwind',
+    title: 'Lemkenhafen: Einfahrt bei Seitenwind, lange Box an der Ostmole',
+    difficulty: 4,
+    harbor: 'lemkenhafen',
+    goal: { kind: 'moor', berth: 'box-ostmole-9', orientation: 'bowToPier' },
+    start: START_LEMKEN_OST,
+    env: { windSpeedKn: 14, windFromDeg: 270, gustiness: 0.35, windShiftDeg: 10 },
+    briefing:
+      'Böiger Westwind steht quer zur Einfahrt: mit etwas Vorhalt nach Luv und genug Fahrt hindurch, damit der Bug nicht gegen die Ostmole versetzt. Die Boxen an der Ostmole sind gut 17 m lang – die Dalben stehen weit draußen in der Beckenmitte. Heckleinen früh über die Luv-Dalbe, sonst treibt das Heck nach Osten.',
+    tags: ['Box', 'Echter Hafen', 'Seitenwind', 'Einfahrt'],
+  },
+  {
+    id: 'lemken-ablegen-mittelmole',
+    title: 'Lemkenhafen: aus der Box zur Einfahrt',
+    difficulty: 3,
+    harbor: 'lemkenhafen',
+    goal: { kind: 'depart', berth: 'box-mittelmole-ost-7', zone: EXIT_LEMKEN_OST, zoneLabel: 'vor der Einfahrt Ostbecken' },
+    startMoored: 'bowToPier',
+    env: { windSpeedKn: 8, windFromDeg: 220, gustiness: 0.2, windShiftDeg: 8 },
+    briefing:
+      'Rückwärts aus der Box ins Becken, im Becken drehen (Platz genug) und durch die schmale Einfahrt nach Süden hinaus. Der Wind kommt durch die Einfahrt herein: dort zügig fahren.',
+    tags: ['Box', 'Echter Hafen', 'Ablegen'],
+  },
+  {
+    id: 'lemken-ablegen-ostmole',
+    title: 'Lemkenhafen: von der Ostmole ablegen',
+    difficulty: 4,
+    harbor: 'lemkenhafen',
+    goal: { kind: 'depart', berth: 'box-ostmole-14', zone: EXIT_LEMKEN_OST, zoneLabel: 'vor der Einfahrt Ostbecken' },
+    startMoored: 'bowToPier',
+    env: { windSpeedKn: 12, windFromDeg: 290, gustiness: 0.3, windShiftDeg: 10 },
+    briefing:
+      'Lange Box an der Ostmole, der Wind drückt von Westnordwest auf das Heck. Rückwärts heraus an den langen Heckleinen entlang, die Luv-Leine bis zuletzt halten, dann in der Beckenmitte drehen und mit Vorhalt durch die Einfahrt.',
+    tags: ['Box', 'Echter Hafen', 'Ablegen', 'Wind'],
   },
 ];
 

@@ -453,6 +453,42 @@
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Langkiel)"
   },
+  "lemken-ablegen-mittelmole": {
+   "solved": true,
+   "time": 106.92083333331826,
+   "stars": 1,
+   "contacts": 1,
+   "hardContacts": 1,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "lemken-ablegen-ostmole": {
+   "solved": true,
+   "time": 108.59166666665007,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "lemken-ostbecken": {
+   "solved": true,
+   "time": 200.77916666656623,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
+  "lemken-seitenwind": {
+   "solved": true,
+   "time": 158.94583333327094,
+   "stars": 3,
+   "contacts": 0,
+   "hardContacts": 0,
+   "crew": "crew",
+   "yacht": "Segelyacht 36 ft (Flossenkiel)"
+  },
   "luecke-b": {
    "solved": true,
    "time": 123.89166666663616,

@@ -1,0 +1,26 @@
+{
+ "id": "maasholm-uebersicht",
+ "zoom": 16,
+ "tile0": [
+  34587,
+  20826
+ ],
+ "tiles": [
+  5,
+  5
+ ],
+ "size": [
+  1280,
+  1280
+ ],
+ "center": {
+  "lat": 54.6845,
+  "lon": 10.0035
+ },
+ "centerPx": [
+  532.8895999994129,
+  675.9995156228542
+ ],
+ "metersPerPixel": 1.3808310694491615,
+ "attribution": "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

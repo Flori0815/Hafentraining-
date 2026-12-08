@@ -1,0 +1,26 @@
+{
+ "von": "lemkenhafen-z19",
+ "nach": "lemkenhafen-z19-dop",
+ "matrix": [
+  [
+   0.989495,
+   -0.002564,
+   18.428061
+  ],
+  [
+   -0.000787,
+   0.998154,
+   8.247302
+  ]
+ ],
+ "passpunkte": 46,
+ "verworfen": 73,
+ "versatz_vorher_m": {
+  "mittel": 2.57,
+  "max": 8.98
+ },
+ "rest_m": {
+  "mittel": 0.24,
+  "max": 0.48
+ }
+}

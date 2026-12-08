@@ -1,0 +1,778 @@
+{
+ "id": "maasholm",
+ "name": "Maasholm, Fischer- und Yachthafen",
+ "origin": {
+  "lat": 54.6811879,
+  "lon": 9.9930739
+ },
+ "satellite": {
+  "id": "maasholm-z19",
+  "originPx": [
+   1144,
+   1144
+  ],
+  "crop": [
+   104,
+   184,
+   2304,
+   1984
+  ]
+ },
+ "notes": "Esri World Imagery Zoom 19 (0,17 m/px), Sommeraufnahme. Boxenreihen über die belegten Boxen gesehen; Dalbenpositionen an den Heckenden der Boote angenommen.",
+ "elements": [
+  {
+   "type": "land",
+   "label": "Land, Ort und Parkplatz",
+   "poly": [
+    [
+     -179.52,
+     172.62
+    ],
+    [
+     151.9,
+     172.62
+    ],
+    [
+     156.39,
+     96.67
+    ],
+    [
+     1.38,
+     100.81
+    ],
+    [
+     4.14,
+     139.47
+    ],
+    [
+     -125.67,
+     139.47
+    ],
+    [
+     -138.09,
+     145.0
+    ],
+    [
+     -155.36,
+     158.81
+    ],
+    [
+     -179.52,
+     167.44
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai Fischerhafen",
+   "line": [
+    [
+     -125.67,
+     139.47
+    ],
+    [
+     4.14,
+     139.47
+    ]
+   ]
+  },
+  {
+   "type": "kaimauer",
+   "label": "Kai Yachthafen",
+   "line": [
+    [
+     1.38,
+     100.81
+    ],
+    [
+     167.09,
+     98.05
+    ]
+   ]
+  },
+  {
+   "type": "mole",
+   "label": "Ostmole",
+   "poly": [
+    [
+     167.09,
+     98.05
+    ],
+    [
+     194.71,
+     75.95
+    ],
+    [
+     200.24,
+     -67.67
+    ],
+    [
+     178.14,
+     -122.9
+    ],
+    [
+     133.95,
+     -133.95
+    ],
+    [
+     131.19,
+     -127.05
+    ],
+    [
+     171.24,
+     -116.0
+    ],
+    [
+     191.95,
+     -65.59
+    ],
+    [
+     186.43,
+     72.5
+    ],
+    [
+     165.71,
+     89.76
+    ]
+   ]
+  },
+  {
+   "type": "mole",
+   "label": "Steinwall Fischerhafen",
+   "poly": [
+    [
+     -87.0,
+     34.52
+    ],
+    [
+     -9.67,
+     31.76
+    ],
+    [
+     -9.67,
+     26.24
+    ],
+    [
+     -87.0,
+     28.31
+    ]
+   ]
+  },
+  {
+   "type": "mole",
+   "label": "Steinwall Mitte",
+   "poly": [
+    [
+     -11.05,
+     109.09
+    ],
+    [
+     -6.9,
+     109.09
+    ],
+    [
+     -5.52,
+     42.81
+    ],
+    [
+     -9.67,
+     42.81
+    ]
+   ]
+  },
+  {
+   "type": "steg",
+   "label": "Fischerpier",
+   "line": [
+    [
+     -109.09,
+     138.09
+    ],
+    [
+     -109.09,
+     34.52
+    ]
+   ],
+   "width": 3.5
+  },
+  {
+   "type": "boxen",
+   "label": "Fischerpier West",
+   "pier": [
+    [
+     -110.48,
+     131.19
+    ],
+    [
+     -110.48,
+     41.43
+    ]
+   ],
+   "side": 1,
+   "count": 22,
+   "length": 8,
+   "width": 4,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Langer Steg",
+   "line": [
+    [
+     -9.32,
+     138.09
+    ],
+    [
+     -28.65,
+     -65.59
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "type": "steg",
+   "label": "Fingersteg Nord",
+   "line": [
+    [
+     -17.95,
+     103.57
+    ],
+    [
+     -67.67,
+     103.57
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Fingersteg Nord rechts",
+   "pier": [
+    [
+     -19.33,
+     103.57
+    ],
+    [
+     -67.67,
+     103.57
+    ]
+   ],
+   "side": 1,
+   "count": 11,
+   "length": 8,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Fingersteg Nord links",
+   "pier": [
+    [
+     -19.33,
+     103.57
+    ],
+    [
+     -67.67,
+     103.57
+    ]
+   ],
+   "side": -1,
+   "count": 11,
+   "length": 8,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Fingersteg Süd",
+   "line": [
+    [
+     -20.71,
+     63.87
+    ],
+    [
+     -75.95,
+     64.9
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Fingersteg Süd rechts",
+   "pier": [
+    [
+     -22.09,
+     63.89
+    ],
+    [
+     -75.95,
+     64.9
+    ]
+   ],
+   "side": 1,
+   "count": 12,
+   "length": 8,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Fingersteg Süd links",
+   "pier": [
+    [
+     -22.09,
+     63.89
+    ],
+    [
+     -75.95,
+     64.9
+    ]
+   ],
+   "side": -1,
+   "count": 12,
+   "length": 8,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Langer Steg West",
+   "pier": [
+    [
+     -18.3,
+     13.81
+    ],
+    [
+     -27.96,
+     -58.69
+    ]
+   ],
+   "side": 1,
+   "count": 18,
+   "length": 8,
+   "width": 4,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Langer Steg Ost",
+   "pier": [
+    [
+     -18.3,
+     13.81
+    ],
+    [
+     -27.96,
+     -58.69
+    ]
+   ],
+   "side": -1,
+   "count": 18,
+   "length": 8,
+   "width": 4,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Steg 1",
+   "line": [
+    [
+     38.67,
+     100.81
+    ],
+    [
+     27.62,
+     -40.05
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 1 rechts",
+   "pier": [
+    [
+     38.5,
+     98.74
+    ],
+    [
+     27.62,
+     -40.05
+    ]
+   ],
+   "side": 1,
+   "count": 33,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 1 links",
+   "pier": [
+    [
+     38.5,
+     98.74
+    ],
+    [
+     27.62,
+     -40.05
+    ]
+   ],
+   "side": -1,
+   "count": 33,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Steg 2",
+   "line": [
+    [
+     74.57,
+     100.81
+    ],
+    [
+     66.29,
+     -42.81
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 2 rechts",
+   "pier": [
+    [
+     74.45,
+     98.74
+    ],
+    [
+     66.29,
+     -42.81
+    ]
+   ],
+   "side": 1,
+   "count": 33,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 2 links",
+   "pier": [
+    [
+     74.45,
+     98.74
+    ],
+    [
+     66.29,
+     -42.81
+    ]
+   ],
+   "side": -1,
+   "count": 33,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Steg 3",
+   "line": [
+    [
+     114.96,
+     100.81
+    ],
+    [
+     102.19,
+     -48.33
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 3 rechts",
+   "pier": [
+    [
+     114.79,
+     98.74
+    ],
+    [
+     102.19,
+     -48.33
+    ]
+   ],
+   "side": 1,
+   "count": 35,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 3 links",
+   "pier": [
+    [
+     114.79,
+     98.74
+    ],
+    [
+     102.19,
+     -48.33
+    ]
+   ],
+   "side": -1,
+   "count": 35,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Steg 4",
+   "line": [
+    [
+     151.9,
+     100.81
+    ],
+    [
+     138.09,
+     -48.33
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 4 rechts",
+   "pier": [
+    [
+     151.71,
+     98.75
+    ],
+    [
+     138.09,
+     -48.33
+    ]
+   ],
+   "side": 1,
+   "count": 35,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Steg 4 links",
+   "pier": [
+    [
+     151.71,
+     98.75
+    ],
+    [
+     138.09,
+     -48.33
+    ]
+   ],
+   "side": -1,
+   "count": 35,
+   "length": 11,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Oststeg",
+   "line": [
+    [
+     159.5,
+     94.25
+    ],
+    [
+     176.76,
+     42.12
+    ],
+    [
+     175.03,
+     -84.93
+    ]
+   ],
+   "width": 2.5
+  },
+  {
+   "type": "boxen",
+   "label": "Oststeg West",
+   "pier": [
+    [
+     176.76,
+     37.98
+    ],
+    [
+     175.03,
+     -82.86
+    ]
+   ],
+   "side": 1,
+   "count": 28,
+   "length": 10,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "boxen",
+   "label": "Oststeg Ost",
+   "pier": [
+    [
+     176.76,
+     37.98
+    ],
+    [
+     175.03,
+     -82.86
+    ]
+   ],
+   "side": -1,
+   "count": 28,
+   "length": 10,
+   "width": 4.2,
+   "geschaetzt": false
+  },
+  {
+   "type": "steg",
+   "label": "Südsteg",
+   "line": [
+    [
+     -4.14,
+     -67.67
+    ],
+    [
+     164.33,
+     -84.24
+    ]
+   ],
+   "width": 3
+  },
+  {
+   "type": "boxen",
+   "label": "Südsteg Nord",
+   "pier": [
+    [
+     0.0,
+     -68.01
+    ],
+    [
+     158.81,
+     -83.55
+    ]
+   ],
+   "side": -1,
+   "count": 35,
+   "length": 9,
+   "width": 4.5,
+   "geschaetzt": false
+  },
+  {
+   "type": "mole",
+   "label": "Steinbuhne West",
+   "poly": [
+    [
+     -169.86,
+     105.64
+    ],
+    [
+     -165.02,
+     105.64
+    ],
+    [
+     -165.02,
+     38.67
+    ],
+    [
+     -169.86,
+     38.67
+    ]
+   ]
+  },
+  {
+   "type": "steg",
+   "label": "Schwimmwellenbrecher West",
+   "line": [
+    [
+     -167.44,
+     38.67
+    ],
+    [
+     -159.84,
+     -7.6
+    ],
+    [
+     -140.51,
+     -54.2
+    ],
+    [
+     -111.86,
+     -95.28
+    ]
+   ],
+   "width": 2.5
+  },
+  {
+   "type": "steg",
+   "label": "Schwimmwellenbrecher Süd",
+   "line": [
+    [
+     -75.95,
+     -110.82
+    ],
+    [
+     111.86,
+     -129.46
+    ]
+   ],
+   "width": 2.5
+  },
+  {
+   "type": "fahrwasser",
+   "label": "Vorhafen und Einfahrt",
+   "poly": [
+    [
+     -110.48,
+     -89.76
+    ],
+    [
+     -79.4,
+     -100.12
+    ],
+    [
+     0.0,
+     -70.77
+    ],
+    [
+     162.26,
+     -88.03
+    ],
+    [
+     162.26,
+     -103.57
+    ],
+    [
+     113.93,
+     -120.83
+    ],
+    [
+     -75.95,
+     -105.3
+    ],
+    [
+     -113.93,
+     -98.39
+    ]
+   ]
+  }
+ ]
+}
