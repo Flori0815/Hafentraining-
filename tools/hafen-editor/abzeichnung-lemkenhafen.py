@@ -1,34 +1,56 @@
-# Abzeichnung Lemkenhafen (Fehmarn) – Satellitenbild lemkenhafen-z19 (0,17 m/px, Winteraufnahme).
-# Dalben mit punkte.py gesucht: im Westbecken klare Reihen, im Ostbecken nur teilweise.
-from abzeichnen import Hafen
+# Abzeichnung Lemkenhafen (Fehmarn) im amtlichen Luftbild lemkenhafen-z19-dop (DOP20 SH, 0,17 m/px-Raster).
+# Kanten (Kai, Molen, Steg) im DOP gemessen. Dalbenreihen aus dem Esri-Winterbild (lemkenhafen-z19, Becken leer,
+# punkte.py) und mit der Ausrichtung aus ausrichten.py ins DOP übertragen (Restfehler im Mittel 0,24 m).
+# Sommerbild: Boote liegen in allen Reihen, im Ostbecken an der Ostmole mit langen Leinen zur Dalbenreihe in der Mitte.
+import json, os
+from abzeichnen import Hafen, HERE
 
-def c(p):  # Pixel aus der früheren Zoom-18-Abzeichnung → Zoom 19
-    return (2 * p[0] - 512, 2 * p[1] - 768)
+A = json.load(open(os.path.join(HERE, 'satellit', 'lemkenhafen-z19--lemkenhafen-z19-dop.json')))['matrix']
 
-def C(pts):
-    return [c(p) for p in pts]
 
-h = Hafen('lemkenhafen-z19', c((700, 750)))
-h.land(C([(680, 450), (1050, 450), (1050, 740), (1000, 720), (950, 690), (950, 640), (880, 632), (905, 545), (900, 520), (790, 525), (705, 630),
-          (660, 640), (455, 648), (495, 862), (650, 872), (655, 880), (650, 920), (500, 920), (450, 880), (380, 650), (370, 620),
-          (450, 600), (490, 590), (600, 565), (690, 520)]), 'Land, Ort und Westmole')
-h.mole(C([(660, 640), (705, 630), (750, 845), (695, 870)]), 'Mittelmole')
-h.mole(C([(930, 640), (950, 640), (950, 690), (880, 890), (790, 892), (790, 875), (855, 868), (930, 685)]), 'Ostmole')
-h.kai(C([(660, 640), (455, 648), (495, 862), (650, 872)]), 'Kai Westbecken')
-h.kai(C([(705, 630), (790, 525), (900, 520), (905, 545), (880, 632)]), 'Kai Ostbecken')
-h.steg([(588, 542), (676, 848)], 2.5, 'Steg Westbecken')
-# Westbecken: Dalbenreihen im Bild gesehen
-h.reihe((454, 637), (530, 886), 16, (400, 540), (472, 925), 'Kai West')
-h.reihe((509, 566), (592, 849), 16, (588, 542), (676, 848), 'Steg West')
-h.reihe((683, 603), (746, 816), 12, (588, 542), (676, 848), 'Steg Ost')
-h.reihe((755, 575), (830, 850), 14, (808, 512), (878, 952), 'Mittelmole West')
-h.reihe((558, 896), (745, 918), 12, (478, 956), (788, 976), 'Kai Süd')
-# Ostbecken: Reihe an der Mittelmole teilweise gesehen, zwei weitere Dalbenreihen ohne erkennbare Boxen
-h.reihe((936, 529), (1038, 832), 17, (898, 492), (988, 922), 'Mittelmole Ost')
-h.dalben([(1217, 515), (1208, 542), (1191, 597), (1181, 626), (1172, 654), (1164, 678), (1156, 700), (1148, 722), (1141, 748), (1135, 769),
-          (1127, 794), (1120, 817), (1113, 841), (1107, 864), (1100, 888)], 'Dalbenreihe Beckenmitte')
-h.dalben([(1158, 366), (1141, 382), (1106, 414), (1053, 461), (1038, 472), (1025, 482), (1010, 495), (998, 506)], 'Dalbenreihe Nord')
-h.fahrwasser(C([(655, 872), (697, 866), (705, 960), (650, 960)]), 'Einfahrt Westbecken')
-h.fahrwasser(C([(752, 846), (790, 872), (795, 960), (745, 960)]), 'Einfahrt Ostbecken')
-h.speichern('lemkenhafen', 'Lemkenhafen (Fehmarn)', crop=(300, 250, 1420, 1180),
-            notes='Abgezeichnet aus Esri World Imagery, Zoom 19 (0,17 m/px), Winteraufnahme. Boxenreihen aus den sichtbaren Dalben abgeleitet; im Ostbecken zwei Dalbenreihen ohne erkennbaren Zweck als Einzeldalben.')
+def E(p):  # Esri-Pixel → DOP-Pixel
+    return (A[0][0] * p[0] + A[0][1] * p[1] + A[0][2], A[1][0] * p[0] + A[1][1] * p[1] + A[1][2])
+
+
+h = Hafen('lemkenhafen-z19-dop', (940, 1000))
+
+# Kanten im DOP
+KAI_W = [(388, 547), (475, 960)]
+KAI_S = [(477, 962), (780, 978)]
+KAI_N_W = [(388, 547), (823, 545)]
+MOLE_W = [(823, 545), (925, 895)]           # Westkante Mittelmole
+MOLE_O = [(890, 540), (975, 840)]           # Ostkante Mittelmole
+KAI_NW = [(880, 495), (1152, 277)]          # Nordwestkai Ostbecken
+OSTWAND = [(1315, 510), (1230, 840), (1197, 977)]
+STEG = [(596, 547), (686, 857)]
+
+h.land([(220, 480), (300, 430), (480, 420), (700, 370), (880, 280), (880, 250), (1152, 250), (1152, 277), (880, 495), (890, 540),
+        (975, 840), (995, 895), (1000, 925), (930, 979), (885, 979), (880, 944), (925, 895), (823, 545), (388, 547), (475, 960),
+        (477, 962), (780, 978), (810, 985), (810, 1030), (790, 1060), (710, 1070), (570, 1065), (480, 1050), (430, 1010), (380, 960),
+        (335, 890), (300, 810), (275, 730), (255, 640), (240, 570)], 'Land, Ort, Westbecken und Mittelmole')
+h.land([(1152, 250), (1400, 250), (1400, 690), (1345, 690), (1310, 760), (1270, 880), (1240, 1000), (1240, 1022), (1065, 1020), (1060, 1000), (1062, 985), (1197, 985), (1197, 977),
+        (1230, 840), (1315, 510), (1240, 495), (1285, 345), (1152, 277)], 'Land Ost und Ostmole')
+h.kai(KAI_N_W + [], 'Kai Nord Westbecken')
+h.kai([(388, 547), (475, 960), (477, 962), (780, 978)], 'Kai West und Süd')
+h.kai(MOLE_W, 'Mittelmole West')
+h.kai(MOLE_O, 'Mittelmole Ost')
+h.kai(KAI_NW + [(1285, 345)], 'Kai Nord Ostbecken')
+h.kai(OSTWAND, 'Ostmole innen')
+h.steg(STEG, 2.2, 'Steg Westbecken')
+
+# Westbecken
+h.reihe(E((454, 637)), E((530, 886)), 16, *KAI_W, 'Kai West')
+h.reihe(E((509, 566)), E((592, 849)), 16, *STEG, 'Steg West')
+h.reihe(E((668, 550)), E((746, 816)), 15, *STEG, 'Steg Ost')
+h.reihe(E((751, 559)), E((836, 869)), 16, *MOLE_W, 'Mittelmole West')
+h.reihe(E((558, 896)), E((778, 922)), 14, *KAI_S, 'Kai Süd')
+# Ostbecken
+h.reihe(E((967, 557)), E((1027, 785)), 11, *MOLE_O, 'Mittelmole Ost')
+h.reihe(E((1217, 515)), E((1087, 935)), 19, OSTWAND[0], OSTWAND[2], 'Ostmole')
+h.reihe(E((998, 506)), E((1158, 366)), 13, *KAI_NW, 'Kai Nordwest')
+
+h.fahrwasser([(812, 985), (880, 950), (885, 1070), (812, 1070)], 'Einfahrt Westbecken')
+h.fahrwasser([(1000, 925), (1062, 985), (1060, 1070), (990, 1070)], 'Einfahrt Ostbecken')
+h.speichern('lemkenhafen', 'Lemkenhafen (Fehmarn)', crop=(300, 250, 1400, 1120),
+            notes='Kanten aus DOP20 (© GeoBasis-DE/LVermGeo SH, CC BY 4.0) gemessen; Dalbenreihen aus Esri-Winterbild (Zoom 19) '
+                  'erkannt und affin ins DOP übertragen. Im Ostbecken liegen die Boote an der Ostmole mit langen Leinen zur Dalbenreihe.')

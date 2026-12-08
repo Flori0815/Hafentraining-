@@ -24,6 +24,12 @@ Fertige Häfen werden später einzeln in die Haupt-App übernommen.
    Elemente wählen, Punkte ziehen, neue Elemente zeichnen, als JSON herunterladen.
 5. **Kontrollbild**: `python3 tools/hafen-editor/bild.py <hafen> [faktor]` → `bilder/<hafen>.png`
    (links Satellit, rechts mit Karte).
+6. **In die App übernehmen** (nur fertige Häfen): `haefen/<hafen>.json` nach `src/harbor/real/` kopieren,
+   daneben eine kleine `<hafen>.ts` wie `lemkenhafen.ts` (Beschreibung, Startlage, Standardziel, frei zu haltende Boxen)
+   und in `SCENARIOS` (`src/harbor/harbor.ts`) eintragen. `buildFromEditor` (`src/harbor/realHarbor.ts`) macht daraus
+   Land, Stege, Dalben, Klampen, Boxen und belegte Plätze; `realHarbor.test.ts` prüft Geometrie und Festmachen.
+   Für die App die Kanten im amtlichen Luftbild messen (`<id>-dop`), Esri-Bilder sind um einige Meter verzogen
+   (`ausrichten.py` misst das und überträgt Punkte).
 
 Satellitenbilder und Kontrollbilder werden nicht eingecheckt (Bildrechte); sie lassen sich jederzeit neu erzeugen.
 Quellen: Esri, Maxar, Earthstar Geographics, and the GIS User Community; © GeoBasis-DE/LVermGeo SH und © GeoBasis-DE/M-V (DOP20, CC BY 4.0).

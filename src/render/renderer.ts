@@ -329,6 +329,33 @@ export class Renderer {
         const y1 = Math.max(...ys);
         ctx.strokeStyle = C.plank;
         ctx.lineWidth = 1;
+        // schräger Steg (echte Häfen): Planken quer zur Längsrichtung, auf die Stegfläche beschnitten
+        const [p0, p1, p2] = s.poly;
+        const e1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const e2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const [la, lb] = e1 >= e2 ? [p0, p1] : [p1, p2];
+        const ll = Math.max(e1, e2);
+        const ux = (lb.x - la.x) / ll;
+        const uy = (lb.y - la.y) / ll;
+        if (s.poly.length === 4 && Math.abs(ux) > 0.02 && Math.abs(uy) > 0.02) {
+          const w = Math.min(e1, e2);
+          const nx = -uy * w;
+          const ny = ux * w;
+          ctx.save();
+          this.path(s.poly);
+          ctx.clip();
+          ctx.beginPath();
+          for (let t = 0.3; t < ll; t += 0.6) {
+            const c = { x: la.x + ux * t, y: la.y + uy * t };
+            const a = this.toScreen({ x: c.x - nx * 1.5, y: c.y - ny * 1.5 });
+            const b = this.toScreen({ x: c.x + nx * 1.5, y: c.y + ny * 1.5 });
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
         ctx.beginPath();
         if (x1 - x0 >= y1 - y0) {
           // Steg in Ost-West-Richtung: Planken quer (Nord-Süd)

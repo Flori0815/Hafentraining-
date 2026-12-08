@@ -7,6 +7,7 @@ import type { CircleObstacle, PolygonObstacle } from '../physics/collision';
 import type { ShoreAnchor } from '../physics/lines';
 import { halfBeamAt } from '../physics/yachtModel';
 import type { Vec2 } from '../physics/vec';
+import { buildLemkenhafen } from './real/lemkenhafen';
 
 /**
  * Aufgabe einer Leine. Box: Leine zum Steg bzw. zur Dalbe. Längsseits:
@@ -453,6 +454,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'laengsseits', name: 'Längsseits in der Gasse', build: buildLaengsseits },
   { id: 'enge-gasse', name: 'Enge Boxengasse', build: buildEngeGasse },
   { id: 'seitengassen', name: 'Hafen mit Seitengassen', build: buildSeitengassen },
+  { id: 'lemkenhafen', name: 'Lemkenhafen (Fehmarn, echter Hafen)', build: buildLemkenhafen },
 ];
 
 export function buildScenario(id: string): Harbor {
