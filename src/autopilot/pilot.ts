@@ -156,6 +156,9 @@ export class Pilot {
   /** Anteil des Strom-Vorhalts (kurz vor den Dalben 0: gerade hinein, die Box ist kaum breiter als das Boot) */
   crabScale = 1;
 
+  /** Höchster Vorhaltewinkel gegen den Wind [rad] – bei wenig Fahrt wird er sonst riesig, das Boot steht quer vor der Box */
+  crabMax = Infinity;
+
   /** Ruder für Kurs h voraus (bzw. achteraus: Ruder wirkt umgekehrt). */
   helmFor(h: number, astern = false): number {
     const err = wrapAngle(h - this.psi);
@@ -277,7 +280,7 @@ export class Pilot {
     if (WIND.crab) {
       const w = this.sim.env.windAt(this.pos);
       const wl = w.x * t.y - w.y * t.x;
-      crab = WIND.crab * Math.atan2(0.045 * wl, speed + 0.2);
+      crab = clamp(WIND.crab * Math.atan2(0.045 * wl, speed + 0.2), -this.crabMax, this.crabMax);
     }
     // Vorhalt gegen den Strom quer zur Bahn (+ = Strom setzt nach rechts): Bug stromauf drehen
     if (WIND.current) {

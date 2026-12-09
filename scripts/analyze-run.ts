@@ -82,7 +82,8 @@ for (const rec of runs.filter((r) => !filter || r.taskId?.includes(filter))) {
     if (Math.abs(cfgC.helm) > 0.8) hardHelmTime += 1 / 240;
     const along = dot(st.pos, d) - mouthS; // < 0: vor dem Liegeplatz
     const xte = dot({ x: st.pos.x - c.x, y: st.pos.y - c.y }, lat);
-    const herr = wrapAngle(final.psi - st.psi);
+    // Kurs relativ zur Boxachse: + = Bug rechts (Stb) der Achse gedreht, wie ein Kompasskurs
+    const herr = wrapAngle(st.psi - final.psi);
     // Kurven (Drehrate über 2°/s)
     if (Math.abs(st.r) > (2 * Math.PI) / 180) {
       turn ??= { from: s, psi0: st.psi, rSum: 0, n: 0 };
@@ -98,7 +99,7 @@ for (const rec of runs.filter((r) => !filter || r.taskId?.includes(filter))) {
       const gap = -front;
       if (!crossed && gap < 0) {
         crossed = true;
-        events.push(`${at(s)} Bug/Heck erreicht die Dalbenreihe: Fahrt ${f2(st.u)} m/s, Versatz zur Boxmitte ${f2(xte)} m, Kurs ${deg(herr)}° neben der Boxachse`);
+        events.push(`${at(s)} Bug/Heck erreicht die Dalbenreihe: Fahrt ${f2(st.u)} m/s, Versatz zur Boxmitte ${f2(xte)} m, Kurs ${deg(herr)}° neben der Boxachse (+ = Bug nach Stb)`);
       }
       if (!crossed && dir === 0 && lastDir === 0 && gap < 6 && !firstNeutralBefore && s > 240) firstNeutralBefore = { s, gap, u: st.u };
     }

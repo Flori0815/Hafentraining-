@@ -73,12 +73,12 @@ function goalDistance(sim: Simulation): number {
 }
 
 /** Eine Fahrt mit festen Parametern. */
-export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void): Attempt {
+export function attempt(t: TaskDef, params: PlanParams, trace?: (msg: string) => void, yacht?: YachtConfig): Attempt {
   // Windbewusstsein für diese Fahrt
   Object.assign(WIND, { helm: params.windHelm ?? 0, crab: params.windCrab ?? 0, ki: params.windKi ?? 0, thruster: params.thruster ? 1 : 0, current: params.currentCrab ?? 0 });
   ASTERN_WIND.minKn = params.asternWind ?? 0;
   Object.assign(CORNER, { slow: params.cornerSlow ? 1 : 0, speed: params.cornerSpeed ?? 0.6 });
-  const sim = simForTask(t);
+  const sim = simForTask(t, yacht ? cloneConfig(yacht) : undefined);
   sim.quiet = true;
   const d0 = goalDistance(sim) || 1;
   const rec = new Recorder(sim);
