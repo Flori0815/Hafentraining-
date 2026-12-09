@@ -246,8 +246,8 @@
   },
   "box-sturm-rueckwaerts": {
    "solved": false,
-   "failure": "Phase 2 (Vor der Box aufstoppen) Zeitlimit",
-   "time": 76.6,
+   "failure": "Phase 3 (Rückwärts an die Dalben, die Manöverleinen auf den Winschen dabei dichtholen) Zeitlimit",
+   "time": 241.8,
    "stars": 0,
    "contacts": 0,
    "hardContacts": 0,
@@ -310,9 +310,9 @@
   },
   "einhand-box-flaute": {
    "solved": true,
-   "time": 265.3999999998408,
-   "stars": 2,
-   "contacts": 1,
+   "time": 266.4999999998398,
+   "stars": 3,
+   "contacts": 0,
    "hardContacts": 0,
    "crew": "solo",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
