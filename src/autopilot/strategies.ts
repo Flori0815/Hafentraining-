@@ -268,6 +268,16 @@ export const STRATEGIES: Strategy[] = [
     source: 'YACHT „Ablegen längsseits ganz kontrolliert“',
     params: { departSpring: 'aft' },
   },
+  {
+    id: 'ablegen-vollgas-heck',
+    name: 'Vollgas rückwärts, Heck voran zur Ausfahrt',
+    situation: 'ablegen-box',
+    when: 'Sturm, Ausfahrt gegen den Wind',
+    how: 'Lee-Leinen los, an den Luv-Leinen langsam rückwärts zwischen die Dalben. Sobald das Heck frei ist: Vollgas rückwärts – erst mit gut 1 m/s greift das Ruder, dann dreht das Heck in den Wind zur Ausfahrt. Nicht aufstoppen und wenden, sondern Heck voran mit Vollgas die ganze Gasse entlang, etwas nach Luv vorhalten.',
+    source: 'eigene Fahrt (ablegen-sturm-box)',
+    params: { asternWind: 15, departLuv: true, departRoll: true, departSpeed: 1.0, rollClear: 1, departKick: false, rollLook: 6 },
+    minWind: 15,
+  },
   // ---------------------------------------------------------------- Fahrwasser
   {
     id: 'fw-heck-voran',

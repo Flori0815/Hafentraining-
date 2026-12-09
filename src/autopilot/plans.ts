@@ -70,6 +70,12 @@ export interface PlanParams {
   windEnter?: number;
   /** dabei Gasstoß, wenn der Bug abfällt (Hebel 0 … 1) */
   enterKick?: number;
+  /** mit departRoll: so viele Meter hinter den Dalben in den Bogen übergehen */
+  rollClear?: number;
+  /** mit departRoll: Hebel rückwärts auf dem Weg zur Ausfahrt (Standard 1 = Vollgas) und Vorausschau auf der Gassenmitte [m] */
+  rollPower?: number;
+  rollLook?: number;
+  rollOffset?: number;
   /** Hineingleiten auch einhand (der Skipper verlässt dafür kurz das Ruder) */
   soloGlide?: boolean;
   /** beim Hineingleiten die Heckleinen so viele Meter vor der Endlage belegen (bremst) */
@@ -1964,6 +1970,7 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
       });
     };
     let held: number[] = [];
+    let rollPath: Vec2[] = [];
     const release: Phase[] = prm.departLuv
       ? [
           {
@@ -2028,19 +2035,58 @@ export function departPlan(sim: Simulation, prm: PlanParams): Phase[] {
               } else p.set(KICK.thr, clamp(err * KICK.gain, -1, 1));
             }
           }
-          return left > -1;
+          // mit voller Kraft weiter (departRoll): ist das Heck an den Dalben, Vollgas rückwärts – erst mit Fahrt
+          // greift das Ruder und dreht das Heck in den Wind (eigene Fahrt ablegen-sturm-box: in 5 s auf 1,4 m/s)
+          const sternOut = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) < p.loa / 2 - 1;
+          if (prm.departRoll && out < 0 && sternOut) p.set(-1, p.helmFor(hdg(g.d), true));
+          // sobald das Boot frei von den Dalben ist, gleich im Bogen weiter –
+          // nicht erst zum Aufstopp-Punkt, sonst treibt es bei viel Wind weit nach Lee (eigene Fahrt ablegen-sturm-box)
+          const clear = dot({ x: p.pos.x - g.mouth.x, y: p.pos.y - g.mouth.y }, g.d) * out > p.loa / 2 + (prm.rollClear ?? 2);
+          return left > -1 || (!!prm.departRoll && out < 0 && clear);
         },
       },
       // rückwärts raus und gegen viel Wind weiter Heck voran: nicht aufstoppen und drehen, gleich im Bogen weiter
       ...(out < 0 && astern0()
         ? [
-            travelPhase(
-              () => zoneC,
-              prm.cruise,
-              prm.departRoll ? 'Mit voller Kraft rückwärts weiter, das Heck im Bogen zur Ausfahrt drehen' : 'Ohne langes Aufstoppen das Heck zur Ausfahrt drehen und Heck voran gegen den Wind weiter',
-              0,
-              !!prm.departRoll,
-            ),
+            prm.departRoll
+              ? {
+                  note: 'Mit voller Kraft rückwärts weiter, das Heck im Bogen zur Ausfahrt drehen',
+                  timeout: 240,
+                  start: (p: Pilot) => {
+                    // Gassenmitte: vom Aufstopp-Punkt vor der Box zur Zielzone (Umweg über die Hafenplanung, falls nötig)
+                    const g = boxGeo(sim, berth, o, prm);
+                    rollPath = gridFor(p.sim.harbor).path(g.stage, zoneC, p.y.model.cfg.hull.beam / 2 + 1.2) ?? [g.stage, zoneC];
+                  },
+                  tick: (p: Pilot) => {
+                    // Vollgas rückwärts, das Heck auf einen Punkt ein Stück voraus auf der Gassenmitte:
+                    // mit Fahrt hält das Ruder das Heck im Wind, das Boot bleibt von den Dalben weg
+                    let best = { d: Infinity, q: rollPath[0], k: 0 };
+                    for (let k = 0; k + 1 < rollPath.length; k++) {
+                      const a = rollPath[k];
+                      const b = rollPath[k + 1];
+                      const dx = b.x - a.x;
+                      const dy = b.y - a.y;
+                      const tt = clamp(((p.pos.x - a.x) * dx + (p.pos.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+                      const q = { x: a.x + tt * dx, y: a.y + tt * dy };
+                      const d = Math.hypot(q.x - p.pos.x, q.y - p.pos.y);
+                      if (d < best.d) best = { d, q, k };
+                    }
+                    const nx = rollPath[Math.min(best.k + 1, rollPath.length - 1)];
+                    const dl = Math.hypot(nx.x - best.q.x, nx.y - best.q.y) || 1;
+                    const look = prm.rollLook ?? 10;
+                    let t = dl > look ? add(best.q, { x: (nx.x - best.q.x) / dl, y: (nx.y - best.q.y) / dl }, look) : nx;
+                    // Vorhalt nach Luv: der Wind versetzt das Boot quer zur Gasse
+                    if (prm.rollOffset) {
+                      const n = { x: -(nx.y - best.q.y) / dl, y: (nx.x - best.q.x) / dl };
+                      const sgn = Math.sign(dot(compassDir(sim.env.settings.windFromDeg), n)) || 1;
+                      t = add(t, n, sgn * prm.rollOffset);
+                    }
+                    const h = hdg({ x: t.x - p.pos.x, y: t.y - p.pos.y }) + Math.PI;
+                    p.set(-(prm.rollPower ?? 1), p.helmFor(h, true));
+                    return Math.hypot(zoneC.x - p.pos.x, zoneC.y - p.pos.y) < 3;
+                  },
+                }
+              : travelPhase(() => zoneC, prm.cruise, 'Ohne langes Aufstoppen das Heck zur Ausfahrt drehen und Heck voran gegen den Wind weiter', 0, false),
           ]
         : [stopPhase('Im Fahrwasser aufstoppen'), ...toZone('Durchs Fahrwasser zur Ausfahrt')]),
     ];
