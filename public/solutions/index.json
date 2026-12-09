@@ -147,10 +147,10 @@
   },
   "ablegen-sturm-box": {
    "solved": true,
-   "time": 288.84166666648616,
+   "time": 141.76249999995323,
    "stars": 1,
-   "contacts": 13,
-   "hardContacts": 6,
+   "contacts": 8,
+   "hardContacts": 4,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },
@@ -301,7 +301,7 @@
   },
   "einhand-ablegen-sturm": {
    "solved": true,
-   "time": 128.44999999996534,
+   "time": 93.33333333333061,
    "stars": 2,
    "contacts": 1,
    "hardContacts": 0,
@@ -455,10 +455,10 @@
   },
   "lemken-ablegen-mittelmole": {
    "solved": true,
-   "time": 106.92083333331826,
-   "stars": 1,
-   "contacts": 1,
-   "hardContacts": 1,
+   "time": 149.68749999994603,
+   "stars": 2,
+   "contacts": 3,
+   "hardContacts": 0,
    "crew": "crew",
    "yacht": "Segelyacht 36 ft (Flossenkiel)"
   },

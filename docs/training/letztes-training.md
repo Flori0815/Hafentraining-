@@ -4,7 +4,7 @@ Physik r1-9619ce67, bis zu 150 Fahrten je Aufgabe.
 
 | Aufgabe | Fahrten | beste Belohnung | Strategie | Windeinstellungen | Ergebnis |
 |---|---|---|---|---|---|
-| box-sturm-rueckwaerts | 150 | 321 | Manöverleinen, Bugstrahl | Wind: Ruder 0.62, Vorhalt 0.38, lernend 0, Luv-Versatz 0.64 m | ungelöst nach 150 Fahrten |
-| einhand-box-flaute | 27 | 1397 | hineingleiten, Mittelleine, Heck voran | Wind: Ruder 0.57, Vorhalt 0.41, lernend 0.01, Luv-Versatz 1.63 m | trainiert, 27 Fahrten |
-| einhand-box-seitenwind | 150 | 285 | hineingleiten, Heck voran | Wind: Ruder 1.5, Vorhalt 0.9, lernend 0, Luv-Versatz 1.43 m | behalten (bisherige Lösung ist besser; 150 Fahrten trainiert) |
-| einhand-manoeverleinen-box | 150 | 340 | Manöverleinen | Wind: Ruder 1.5, Vorhalt 1.5, lernend 0.17, Luv-Versatz 2.33 m | behalten (bisherige Lösung ist besser; 150 Fahrten trainiert) |
+| ablegen-sturm-box | 150 | 842 | hineingleiten, Manöverleinen, Heck voran | Wind: Ruder 1.02, Vorhalt 0.49, lernend 0.17, Luv-Versatz 1.36 m | trainiert, 150 Fahrten |
+| einhand-ablegen-sturm | 150 | 1266 | hineingleiten, Manöverleinen, Heck voran | Wind: Ruder 0, Vorhalt 0, lernend 0.19, Luv-Versatz 0.16 m | trainiert, 150 Fahrten |
+| eng-ablegen-boeig | 150 | 1220 | hineingleiten, Manöverleinen, Mittelleine, Bugstrahl, Heck voran | Wind: Ruder 0.26, Vorhalt 0.21, lernend 0, Luv-Versatz 1.84 m | behalten (bisherige Lösung ist besser; 150 Fahrten trainiert) |
+| lemken-ablegen-mittelmole | 150 | 1225 | Manöverleinen, Mittelleine | Wind: Ruder 1.03, Vorhalt 1.34, lernend 0.28, Luv-Versatz 1.23 m | trainiert, 150 Fahrten |
