@@ -74,7 +74,7 @@ export class Renderer {
   private dpr = 1;
   /**
    * 'low' = Leistungsmodus für schwache Geräte (z. B. Raspberry Pi): kleinere Canvas-Auflösung
-   * (vom Browser hochskaliert), weniger Wind-/Strömungsstreifen, kein Gitter, keine Planken.
+   * (vom Browser hochskaliert), keine Wind-/Strömungsstreifen, kein Gitter, keine Planken.
    */
   quality: 'high' | 'low' = 'high';
 
@@ -158,9 +158,12 @@ export class Renderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = C.water;
     ctx.fillRect(0, 0, this.width, this.height);
-    if (this.quality === 'high') this.drawGrid();
-    this.drawCurrent(sim, realDt);
-    this.drawWind(sim, realDt);
+    if (this.quality === 'high') {
+      // Gitter und Wind-/Strömungsstreifen nur in voller Qualität (Kompass zeigt beides weiterhin an)
+      this.drawGrid();
+      this.drawCurrent(sim, realDt);
+      this.drawWind(sim, realDt);
+    }
     // Ablegen: Zielzone statt Liegeplatz markieren
     this.drawHarbor(sim.harbor, sim.goalZone ? null : sim.targetBerthId);
     if (sim.goalZone) this.drawGoalZone(sim.goalZone);
@@ -209,8 +212,7 @@ export class Renderer {
     const baseKn = env.settings.windSpeedKn;
     const w = env.windAt(sim.yacht.state.pos);
     const sp = Math.hypot(w.x, w.y);
-    const density = this.quality === 'low' ? 0.35 : 1;
-    const target = sp > 0.05 ? Math.round(Math.min(220, baseKn * 8) * density) : 0;
+    const target = sp > 0.05 ? Math.round(Math.min(220, baseKn * 8)) : 0;
     const tl = this.toWorld({ x: 0, y: 0 });
     const br = this.toWorld({ x: this.width, y: this.height });
     const spawn = () => ({
@@ -271,7 +273,7 @@ export class Renderer {
     const sp = Math.hypot(cur.x, cur.y);
     const tl = this.toWorld({ x: 0, y: 0 });
     const br = this.toWorld({ x: this.width, y: this.height });
-    const target = sp > 0.01 ? (this.quality === 'low' ? 60 : 160) : 0;
+    const target = sp > 0.01 ? 160 : 0;
     while (this.particles.length < target) {
       this.particles.push({ x: tl.x + Math.random() * (br.x - tl.x), y: br.y + Math.random() * (tl.y - br.y), age: Math.random() * 6 });
     }
