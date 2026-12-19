@@ -1286,9 +1286,33 @@ function checkBounds(): void {
 // ---------------------------------------------------------------------------
 let last = performance.now();
 let panelTimer = 0;
+
+// Grafikqualität: ?quality=low|high erzwingt, sonst automatisch (bei dauerhaft < ~30 fps → Leistungsmodus)
+const qualityParam = new URLSearchParams(location.search).get('quality');
+if (qualityParam === 'low') renderer.setQuality('low');
+const autoQuality = qualityParam !== 'low' && qualityParam !== 'high';
+let frameAvg = 1 / 60;
+let slowTime = 0;
+let qualityWarmup = 2;
+function adaptQuality(rawDt: number): void {
+  if (!autoQuality || renderer.quality === 'low' || document.hidden) return;
+  if (qualityWarmup > 0) {
+    qualityWarmup -= rawDt;
+    return;
+  }
+  frameAvg += (Math.min(rawDt, 0.5) - frameAvg) * 0.1;
+  slowTime = frameAvg > 1 / 30 ? slowTime + rawDt : 0;
+  if (slowTime > 2) {
+    renderer.setQuality('low');
+    sim.addLog('Leistungsmodus: vereinfachte Grafik für flüssigere Darstellung', 'info');
+  }
+}
+
 function frame(now: number): void {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const rawDt = (now - last) / 1000;
+  const dt = Math.min(0.1, rawDt);
   last = now;
+  adaptQuality(rawDt);
   // Während ein Dialog offen ist, steht die Simulation
   if (!document.querySelector('dialog[open]')) {
     applyHeldKeys(dt);
@@ -1306,7 +1330,8 @@ function frame(now: number): void {
   }
   renderer.render(sim, ia, dt);
   panelTimer += dt;
-  if (panelTimer > 0.1) {
+  // Im Leistungsmodus die Seitenleiste seltener auffrischen (DOM-Layout ist auf schwachen Geräten teuer)
+  if (panelTimer > (renderer.quality === 'low' ? 0.25 : 0.1)) {
     panelTimer = 0;
     renderPanel();
   }
