@@ -223,8 +223,8 @@ zum Teilen. Neue Parameter werden im Feld-Schema von `src/ui/yachtEditor.ts`
 mit einer Zeile ergänzt.
 
 **Grafikqualität / schwache Geräte:** Fällt die Bildrate dauerhaft unter ~30 fps, schaltet die App
-automatisch in einen Leistungsmodus (kleinere Canvas-Auflösung, weniger Wind-/Strömungsstreifen,
-kein Gitter, Seitenleiste seltener aufgefrischt). Erzwingen per URL: `?quality=low` (z. B. für das
+automatisch in einen Leistungsmodus (kleinere Canvas-Auflösung, keine Wind-/Strömungsstreifen (der
+Kompass zeigt Wind und Strom weiterhin), kein Gitter, Seitenleiste seltener aufgefrischt). Erzwingen per URL: `?quality=low` (z. B. für das
 Familien-Smartboard auf dem Raspberry Pi) bzw. `?quality=high` (nie umschalten).
 
 ## Neue Aufgaben und Häfen hinzufügen
