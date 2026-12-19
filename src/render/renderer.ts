@@ -72,17 +72,31 @@ export class Renderer {
   private windParticles: (Particle & { life: number })[] = [];
   private washParticles: Particle[] = [];
   private dpr = 1;
+  /**
+   * 'low' = Leistungsmodus für schwache Geräte (z. B. Raspberry Pi): kleinere Canvas-Auflösung
+   * (vom Browser hochskaliert), weniger Wind-/Strömungsstreifen, kein Gitter, keine Planken.
+   */
+  quality: 'high' | 'low' = 'high';
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    const ctx = canvas.getContext('2d');
+    // Undurchsichtiger Canvas: der Browser muss beim Zusammensetzen nicht mischen
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas 2D nicht verfügbar');
     this.ctx = ctx;
     this.resize();
   }
 
+  setQuality(q: 'high' | 'low'): void {
+    if (q === this.quality) return;
+    this.quality = q;
+    this.resize();
+  }
+
   resize(): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Füllen der Pixel kostet auf CPU-gerenderten Geräten am meisten: Fläche auf ~40 % reduzieren
+    this.dpr = this.quality === 'low' ? Math.min(dpr, 1) * 0.65 : dpr;
     const r = this.canvas.getBoundingClientRect();
     this.canvas.width = Math.max(1, Math.round(r.width * this.dpr));
     this.canvas.height = Math.max(1, Math.round(r.height * this.dpr));
@@ -144,7 +158,7 @@ export class Renderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = C.water;
     ctx.fillRect(0, 0, this.width, this.height);
-    this.drawGrid();
+    if (this.quality === 'high') this.drawGrid();
     this.drawCurrent(sim, realDt);
     this.drawWind(sim, realDt);
     // Ablegen: Zielzone statt Liegeplatz markieren
@@ -195,7 +209,8 @@ export class Renderer {
     const baseKn = env.settings.windSpeedKn;
     const w = env.windAt(sim.yacht.state.pos);
     const sp = Math.hypot(w.x, w.y);
-    const target = sp > 0.05 ? Math.round(Math.min(220, baseKn * 8)) : 0;
+    const density = this.quality === 'low' ? 0.35 : 1;
+    const target = sp > 0.05 ? Math.round(Math.min(220, baseKn * 8) * density) : 0;
     const tl = this.toWorld({ x: 0, y: 0 });
     const br = this.toWorld({ x: this.width, y: this.height });
     const spawn = () => ({
@@ -222,6 +237,8 @@ export class Renderer {
     const len = Math.max(6, sp * 0.35 * this.camera.scale);
     ctx.lineWidth = 1.2;
     ctx.lineCap = 'round';
+    // Striche nach Deckkraft gruppieren: wenige stroke()-Aufrufe statt einem pro Streifen
+    const buckets: number[][] = [];
     for (const p of this.windParticles) {
       p.x += w.x * dt * run;
       p.y += w.y * dt * run;
@@ -234,12 +251,18 @@ export class Renderer {
       const a = baseAlpha * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
       if (a < 0.01) continue;
       const s = this.toScreen(p);
-      ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.lineTo(s.x - ux * len, s.y + uy * len);
-      ctx.stroke();
+      const k = Math.round(a * 50);
+      (buckets[k] ??= []).push(s.x, s.y);
     }
+    buckets.forEach((pts, k) => {
+      ctx.strokeStyle = `rgba(255,255,255,${(k / 50).toFixed(2)})`;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i += 2) {
+        ctx.moveTo(pts[i], pts[i + 1]);
+        ctx.lineTo(pts[i] - ux * len, pts[i + 1] + uy * len);
+      }
+      ctx.stroke();
+    });
     ctx.lineCap = 'butt';
   }
 
@@ -248,7 +271,7 @@ export class Renderer {
     const sp = Math.hypot(cur.x, cur.y);
     const tl = this.toWorld({ x: 0, y: 0 });
     const br = this.toWorld({ x: this.width, y: this.height });
-    const target = sp > 0.01 ? 160 : 0;
+    const target = sp > 0.01 ? (this.quality === 'low' ? 60 : 160) : 0;
     while (this.particles.length < target) {
       this.particles.push({ x: tl.x + Math.random() * (br.x - tl.x), y: br.y + Math.random() * (tl.y - br.y), age: Math.random() * 6 });
     }
@@ -319,7 +342,7 @@ export class Renderer {
       ctx.strokeStyle = C.pierEdge;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      if (s.kind === 'pier' && this.camera.scale > 7) {
+      if (s.kind === 'pier' && this.camera.scale > 7 && this.quality === 'high') {
         // Planken
         const xs = s.poly.map((p) => p.x);
         const ys = s.poly.map((p) => p.y);
